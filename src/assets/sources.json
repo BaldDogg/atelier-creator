@@ -1,0 +1,18 @@
+{
+  "makehumanRevision": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+  "threeVersion": "0.188.0",
+  "archives": {
+    "makehuman.tgz": {
+      "url": "https://codeload.github.com/makehumancommunity/makehuman/tar.gz/a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+      "sha256": "f3b7c08a02a0780db1ca06e1a39e32aa375b469371f89c6d735c84e07ba4c33c"
+    },
+    "system-assets.zip": {
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107"
+    },
+    "three.tgz": {
+      "url": "https://registry.npmjs.org/three/-/three-0.188.0.tgz",
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    }
+  }
+}
