@@ -14,7 +14,7 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         async with TestClient(TestServer(create_app())) as client:
             response=await client.get('/')
             self.assertIn('УЛЕЙ',await response.text())
-            for path in ('/assets/v07/game.js','/assets/v07/npcs.js','/assets/v07/npc-appearance.js','/assets/v07/npc-costumes.js','/assets/v07/npcs.css','/assets/v07/aquila.js','/assets/v07/models/aquila.json','/assets/v07/models/aquila.png','/assets/v07/quests.js','/assets/v07/quests.css','/assets/v07/props.js','/assets/v07/models/generator.json','/assets/v07/models/kiosk.json','/assets/v07/gothic.js','/assets/v07/chat-bubble.js','/assets/v07/world.json','/assets/v07/style.css','/atelier/v07/src/state.mjs','/atelier/v07/src/scene.mjs','/atelier/v07/src/world-avatar-assets.mjs','/atelier/v05/'):
+            for path in ('/assets/v07b/game.js','/assets/v07b/npcs.js','/assets/v07b/npc-appearance.js','/assets/v07b/npc-costumes.js','/assets/v07b/npcs.css','/assets/v07b/aquila.js','/assets/v07b/models/aquila.json','/assets/v07b/models/aquila.png','/assets/v07b/quests.js','/assets/v07b/quests.css','/assets/v07b/props.js','/assets/v07b/models/generator.json','/assets/v07b/models/kiosk.json','/assets/v07b/gothic.js','/assets/v07b/chat-bubble.js','/assets/v07b/world.json','/assets/v07b/style.css','/atelier/v07b/src/state.mjs','/atelier/v07b/src/scene.mjs','/atelier/v07b/src/world-avatar-assets.mjs','/atelier/v05/'):
                 r=await client.get(path);self.assertEqual(r.status,200,path);await r.read()
             a,b=await client.ws_connect('/ws'),await client.ws_connect('/ws')
             await a.send_json({'type':'join','name':'Альфа','color':'amber'})

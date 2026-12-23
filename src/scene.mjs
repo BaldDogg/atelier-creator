@@ -455,8 +455,7 @@ export class CharacterScene {
     this.eyes.visible = !robot;
     fitAttachment(this.data.eyes.fit, this.source, this.eyePositions);
     this.updateMesh(this.eyes, this.data.eyes, this.eyePositions);
-    for (const name of HAIR) {
-      const {object, positions} = this.hairs[name];
+    for (const [name, {object, positions}] of Object.entries(this.hairs)) {
       object.visible = !robot && name === state.hairstyle;
       object.material.color.set(state.hair);
       if (object.visible) {

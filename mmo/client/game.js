@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {CharacterScene} from '/atelier/v07/src/scene.mjs';
-import {gameAppearance} from '/atelier/v07/src/state.mjs';
+import {CharacterScene} from '/atelier/v07b/src/scene.mjs';
+import {gameAppearance} from '/atelier/v07b/src/state.mjs';
 import {rigAvatar} from './rig.js';
 import {decorate} from './gothic.js';
 import {makeBubble, disposeBubble, bubbleOpacity} from './chat-bubble.js';
