@@ -4,7 +4,23 @@ import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {assetUrl, readJson} from './assets.mjs';
 import {GARMENTS, WARDROBE, HAIRSTYLES, bodyMaterialGroups, socksCovered, deformSource, fitAttachment} from './state.mjs';
 import {paintTattooAtlas, installTattooShader} from './tattoos.mjs';
+import {cachedPromise, avatarResources} from './world-avatar-assets.mjs';
 
+// World characters are immutable after joining.  Share immutable source
+// JSON and textures per renderer while every avatar keeps its own fitted
+// geometry, material uniforms, bones and tattoo atlas.
+const worldJsonCache = new Map();
+const worldTextures = new WeakMap();
+function sharedTexture(renderer, name, loader) {
+  let cache = worldTextures.get(renderer);
+  if (!cache) { cache = new Map(); worldTextures.set(renderer, cache); }
+  return cachedPromise(cache, name, async () => {
+    const t = await loader.loadAsync(assetUrl(name + '.webp'));
+    t.colorSpace = name.endsWith('-normal') ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  });
+}
 const PODIUM_TOP = .065;
 const HAIR = HAIRSTYLES.map(([key]) => key).filter(key => key !== 'none');
 const LIGHTS = {
@@ -149,16 +165,18 @@ export class CharacterScene {
 
   async load(state) {
     const loader = new THREE.TextureLoader();
-    const meshNames = [...HAIR, ...Object.keys(GARMENTS)];
-    const textures = [...new Set(['suit', 'skin', 'eyes', ...HAIR,
-      ...Object.values(GARMENTS).flatMap(g => [g.texture, g.normal]).filter(Boolean)])];
-    // Wait for every request before disposing a failed load, including textures
-    // that finish after the first rejection.
+    // In the editor all options stay available. In the world, each character
+    // has a fixed appearance and only its chosen attachments need to exist.
+    const {hairNames,garmentNames,meshNames,textures}=avatarResources(state,HAIR,GARMENTS,this.worldAvatar);
+    const json = name => this.worldAvatar ? cachedPromise(worldJsonCache, name, () => readJson(name)) : readJson(name);
+    this.loadedTextures = [];
+    // Shared world textures are immutable and stay alive for the lifetime of
+    // the common renderer. Editor-owned textures are disposed individually.
     const results = await Promise.allSettled([
-      readJson('female'), ...meshNames.map(readJson),
+      json('female'), ...meshNames.map(json),
       ...textures.map(async name => {
+        if (this.worldAvatar) return sharedTexture(this.renderer, name, loader);
         const t = await loader.loadAsync(assetUrl(name + '.webp'));
-        this.loadedTextures ??= [];
         this.loadedTextures.push(t);
         if (this.disposed) { t.dispose(); return t; }
         t.colorSpace = name.endsWith('-normal') ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -172,12 +190,12 @@ export class CharacterScene {
     const values = results.map(r => r.value);
     this.data = values[0];
     const meshData = Object.fromEntries(meshNames.map((name, i) => [name, values[i + 1]]));
-    this.hairData = Object.fromEntries(HAIR.map(name => [name, meshData[name]]));
-    this.garmentData = Object.fromEntries(Object.keys(GARMENTS).map(name => [name, meshData[name]]));
+    this.hairData = Object.fromEntries(hairNames.map(name => [name, meshData[name]]));
+    this.garmentData = Object.fromEntries(garmentNames.map(name => [name, meshData[name]]));
     this.textures = Object.fromEntries(textures.map((name, i) => [name, values[1 + meshNames.length + i]]));
     this.source = new Float32Array(this.data.vertices.length * 3);
     this.tattooCanvas = document.createElement('canvas');
-    this.tattooCanvas.width = this.tattooCanvas.height = 2048;
+    this.tattooCanvas.width = this.tattooCanvas.height = this.worldAvatar && state.tattoo === 'none' ? 8 : 2048;
     this.tattooTexture = new THREE.CanvasTexture(this.tattooCanvas);
     this.loadedTextures.push(this.tattooTexture);
     this.tattooUniforms = {tattooMap: {value: this.tattooTexture}, tattooInk: {value: new THREE.Color(state.tattooColor)}, tattooStrength: {value: 0}};
@@ -212,14 +230,15 @@ export class CharacterScene {
     this.eyes.frustumCulled = false;
     this.eyePositions = new Float32Array(this.data.eyes.fit.rows.length * 3);
     this.hairs = {};
-    for (const name of HAIR) {
+    for (const name of hairNames) {
       const material = new THREE.MeshStandardMaterial({map: this.textures[name], roughness: .64, side: THREE.DoubleSide, alphaTest: .45, envMapIntensity: .5});
       const object = mesh(geometry(this.hairData[name]), material, this.character);
       object.frustumCulled = false;
       this.hairs[name] = {object, positions: new Float32Array(this.hairData[name].fit.rows.length * 3)};
     }
     this.garments = {};
-    for (const [name, garment] of Object.entries(GARMENTS)) {
+    for (const name of garmentNames) {
+      const garment = GARMENTS[name];
       const data = this.garmentData[name];
       const material = new THREE.MeshStandardMaterial({map: this.textures[garment.texture],
         normalMap: garment.normal ? this.textures[garment.normal] : null,
@@ -230,7 +249,8 @@ export class CharacterScene {
       object.frustumCulled = false;
       this.garments[name] = {object, positions: new Float32Array(data.fit.rows.length * 3)};
     }
-    this.makeRobot();
+    if (!this.worldAvatar || state.head === 'robot') this.makeRobot();
+    else this.robot = new THREE.Group();
     this.apply(state);
     if (this.worldAvatar) return;
     this.view('body');
@@ -342,7 +362,7 @@ export class CharacterScene {
     if (this.lastWardrobe === key) return;
     this.lastWardrobe = key;
     for (const [name, garment] of Object.entries(GARMENTS)) {
-      if (garment.slot !== 'footwear') continue;
+      if (garment.slot !== 'footwear' || !this.garments[name]) continue;
       const data = this.garmentData[name];
       this.garments[name].object.geometry.setIndex(socksCovered(state) ? data.withoutSocksIndices : data.indices);
     }
@@ -372,6 +392,7 @@ export class CharacterScene {
     this.scale = state.height / 100 / (top - this.floor);
     for (const [name, garment] of Object.entries(GARMENTS)) {
       const item = this.garments[name];
+      if (!item) continue;
       item.object.visible = state[garment.slot] === name;
       item.object.material.color.set(state[WARDROBE[garment.slot].color]);
       if (!item.object.visible) continue;
@@ -418,7 +439,7 @@ export class CharacterScene {
     this.skinTint.value.set(state.skin);
     const tattooKey = [state.tattoo, state.tattooPlace, state.tattooSize].join(':');
     if (this.lastTattoo !== tattooKey) {
-      paintTattooAtlas(this.data, state, this.tattooCanvas);
+      if (!this.worldAvatar || state.tattoo !== 'none') paintTattooAtlas(this.data, state, this.tattooCanvas);
       this.tattooTexture.needsUpdate = true;
       this.lastTattoo = tattooKey;
     }

@@ -1,0 +1,22 @@
+/** Pure helpers for the game avatar resource cache. */
+export function cachedPromise(cache,key,factory){
+  if(!cache.has(key)){
+    const value=Promise.resolve().then(factory).catch(error=>{
+      if(cache.get(key)===value)cache.delete(key);
+      throw error;
+    });
+    cache.set(key,value);
+  }
+  return cache.get(key);
+}
+export function avatarResources(state,hairOptions,garments,world){
+  const hairNames=world
+    ? (state.head==='robot'||state.hairstyle==='none'?[]:hairOptions.filter(name=>name===state.hairstyle))
+    : hairOptions;
+  const garmentNames=world
+    ? Object.keys(garments).filter(name=>state[garments[name].slot]===name)
+    : Object.keys(garments);
+  const meshNames=[...hairNames,...garmentNames];
+  const textures=[...new Set(['suit','skin','eyes',...hairNames,...garmentNames.flatMap(name=>[garments[name].texture,garments[name].normal]).filter(Boolean)])];
+  return {hairNames,garmentNames,meshNames,textures};
+}

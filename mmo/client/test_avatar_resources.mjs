@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {avatarResources,cachedPromise} from '../../src/world-avatar-assets.mjs';
+import {initialState,HAIRSTYLES,GARMENTS} from '../../src/state.mjs';
+const names=HAIRSTYLES.map(([name])=>name).filter(name=>name!=='none');
+const selected=avatarResources({...initialState(),hairstyle:'braid01',top:'classicTop',bottom:'casualBottom',footwear:'boots'},names,GARMENTS,true);
+assert.deepEqual(selected.hairNames,['braid01']);assert.deepEqual(selected.garmentNames,['casualBottom','classicTop','boots']);
+assert(selected.textures.includes('classic-normal'));assert(!selected.textures.includes('sport-normal'));assert(!selected.meshNames.includes('ponytail01'));
+const bare=avatarResources({...initialState(),head:'robot',top:'none',bottom:'none',footwear:'none'},names,GARMENTS,true);
+assert.deepEqual(bare.meshNames,[]);assert.deepEqual(bare.textures,['suit','skin','eyes']);
+const editor=avatarResources(initialState(),names,GARMENTS,false);
+assert.equal(editor.meshNames.length,names.length+Object.keys(GARMENTS).length);
+let loads=0;const cache=new Map(),factory=async()=>{loads++;return {shared:true}};
+const [a,b]=await Promise.all([cachedPromise(cache,'skin',factory),cachedPromise(cache,'skin',factory)]);
+assert.equal(loads,1);assert.equal(a,b);
+let attempts=0;const retry=()=>{attempts++;if(attempts===1)throw Error('offline');return 2};
+await assert.rejects(cachedPromise(cache,'hair',retry));assert.equal(await cachedPromise(cache,'hair',retry),2);
+console.log('PASS: selected attachments, editor full wardrobe, immutable source sharing and failed-request retry');

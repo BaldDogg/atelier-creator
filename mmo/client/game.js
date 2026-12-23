@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {CharacterScene} from '/atelier/v05/src/scene.mjs';
-import {gameAppearance} from '/atelier/v05/src/state.mjs';
+import {CharacterScene} from '/atelier/v07/src/scene.mjs';
+import {gameAppearance} from '/atelier/v07/src/state.mjs';
 import {rigAvatar} from './rig.js';
 import {decorate} from './gothic.js';
 import {makeBubble, disposeBubble, bubbleOpacity} from './chat-bubble.js';
@@ -8,14 +8,14 @@ import {createQuests} from './quests.js';
 import {loadProps} from './props.js';
 import {loadAquilas} from './aquila.js';
 import {createNPCs} from './npcs.js';
-const VERSION='0.6';
+const VERSION='0.7';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);
 const world=await fetch(new URL('./world.json',import.meta.url),{cache:'no-cache'}).then(r=>r.json());
 const scene=new THREE.Scene();
 const quests=createQuests(scene,send);
-const npcs=createNPCs(scene,send);
+
 scene.background=new THREE.Color(0x322b28);scene.fog=new THREE.FogExp2(0x473d35,.019);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,180);
 let renderer;
@@ -24,6 +24,7 @@ catch(e){$('joinError').textContent='Для игры нужен браузер �
 let resolution=Math.min(devicePixelRatio,1.0);renderer.setPixelRatio(resolution);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
 $('view').appendChild(renderer.domElement);
+const npcs=createNPCs(scene,send,{renderer,CharacterScene,rigAvatar,gameAppearance});
 scene.add(new THREE.HemisphereLight(0xc6c2b9,0x554237,2.15));
 let sun=new THREE.DirectionalLight(0xf7d0a0,2.1);sun.position.set(-15,25,-20);scene.add(sun);
 let rim=new THREE.DirectionalLight(0x78a4c0,1.65);rim.position.set(20,18,6);scene.add(rim);
