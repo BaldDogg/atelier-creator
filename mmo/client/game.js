@@ -7,7 +7,7 @@ const VERSION='0.4';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);
-const world=await fetch('/assets/world.json').then(r=>r.json());
+const world=await fetch(new URL('./world.json',import.meta.url),{cache:'no-cache'}).then(r=>r.json());
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x322b28);scene.fog=new THREE.FogExp2(0x473d35,.019);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,180);

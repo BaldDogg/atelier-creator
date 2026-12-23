@@ -14,7 +14,7 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         async with TestClient(TestServer(create_app())) as client:
             response=await client.get('/')
             self.assertIn('УЛЕЙ',await response.text())
-            for path in ('/assets/game.js','/assets/world.json','/assets/style.css',' /atelier/src/state.mjs'.strip(),'/atelier/'):
+            for path in ('/assets/v04/game.js','/assets/v04/gothic.js','/assets/v04/world.json','/assets/v04/style.css',' /atelier/src/state.mjs'.strip(),'/atelier/'):
                 r=await client.get(path);self.assertEqual(r.status,200,path);await r.read()
             a,b=await client.ws_connect('/ws'),await client.ws_connect('/ws')
             await a.send_json({'type':'join','name':'Альфа','color':'amber'})

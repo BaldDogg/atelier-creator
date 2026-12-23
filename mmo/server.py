@@ -161,13 +161,14 @@ def create_app():
     app[PLAYERS]={}
     app.cleanup_ctx.append(background)
     app.router.add_get('/ws',connection)
-    async def index(req): return web.FileResponse(ROOT/'index.html')
+    async def index(req): return web.FileResponse(ROOT/'index.html', headers={'Cache-Control':'no-cache, must-revalidate'})
     async def editor(req): return web.FileResponse(ATELIER/'index.html')
     async def health(req): return web.Response(text='ok')
     app.router.add_get('/',index)
     app.router.add_get('/health',health)
     app.router.add_get('/atelier/',editor)
     app.router.add_static('/atelier/src',ATELIER/'src',show_index=False)
+    app.router.add_static('/assets/v04',ROOT,show_index=False)
     app.router.add_static('/assets',ROOT,show_index=False)
     return app
 if __name__=='__main__':
