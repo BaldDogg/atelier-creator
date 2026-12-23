@@ -14,7 +14,7 @@ const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,180);
 let renderer;
 try {renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
 catch(e){$('joinError').textContent='Для игры нужен браузер с WebGL 2.';$('joinForm').querySelector('button').disabled=true;throw e;}
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+let resolution=Math.min(devicePixelRatio,1.0);renderer.setPixelRatio(resolution);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
 $('view').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc6c2b9,0x554237,2.15));
@@ -76,7 +76,7 @@ function createAvatar(p){
  return a;
 }
 function release(a){a.removed=true;a.rig?.dispose();a.model?.dispose();scene.remove(a.group);scene.remove(a.shadow);a.shadow.material.dispose();a.group.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});}
-const avatars=new Map();let me=null, ws=null, connected=false, camAngle=Math.PI,camPitch=.32,camDistance=6.4, ready=false;
+const avatars=new Map();let me=null, ws=null, connected=false, camAngle=Math.PI,camPitch=.09,camDistance=7.1, ready=false;
 const keys=new Set();const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
 const focusText=()=>['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
 window.addEventListener('keydown',e=>{if(connected&&e.code==='Enter'&&!focusText()){e.preventDefault();$('chatInput').focus();keys.clear();return;}if(!focusText()&&connected&&!e.repeat&&(e.code==='Space'||e.code==='KeyK')){e.preventDefault();send({type:'action',action:e.code==='Space'?'jump':'kneel'});return;}if(!focusText()&&movement.has(e.code)){keys.add(e.code);e.preventDefault();}});
@@ -87,7 +87,7 @@ const view=renderer.domElement;
 view.style.touchAction='none';view.tabIndex=0;
 let dragging=null;
 view.addEventListener('pointerdown',e=>{if(!connected||!(e.button===0||e.button===2||e.pointerType==='touch'))return;view.focus();view.setPointerCapture(e.pointerId);dragging={id:e.pointerId,x:e.clientX,y:e.clientY};});
-view.addEventListener('pointermove',e=>{if(!dragging||dragging.id!==e.pointerId)return;camAngle-=(e.clientX-dragging.x)*.006;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-dragging.y)*.005,.06,1.15);dragging.x=e.clientX;dragging.y=e.clientY;});
+view.addEventListener('pointermove',e=>{if(!dragging||dragging.id!==e.pointerId)return;camAngle-=(e.clientX-dragging.x)*.006;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-dragging.y)*.005,-.20,1.15);dragging.x=e.clientX;dragging.y=e.clientY;});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(event,e=>{if(dragging?.id===e.pointerId)dragging=null;});
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('wheel',e=>{if(!connected)return;e.preventDefault();camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.008,2.8,12);},{passive:false});
@@ -122,11 +122,16 @@ function axis(){
  const [x,z]=fwd(),dx=x*a-z*b,dz=z*a+x*b,n=Math.max(1,Math.hypot(dx,dz));return [dx/n,dz/n];
 }
 setInterval(()=>{if(connected){const [dx,dz]=axis();send({type:'move',dx,dz,run:keys.has('ShiftLeft')||keys.has('ShiftRight')})}},50);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-let last=performance.now();
-camera.position.set(0,10,19);camera.lookAt(0,1,-7);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);needsRender=true});
+let last=performance.now(),needsRender=true,slow=0,samples=0;
+camera.position.set(0,2.4,15);camera.lookAt(0,1.65,8);
 function frame(t){
- requestAnimationFrame(frame);let dt=Math.min(.05,(t-last)/1000);last=t;environment.update(dt);
+ requestAnimationFrame(frame);const elapsed=(t-last)/1000;let dt=Math.min(.10,elapsed);last=t;
+ // Pause the expensive scene while the login overlay is open. If a browser
+ // struggles with the 3D view, lower only render resolution, not the HUD.
+ if(!connected&&!needsRender)return;
+ if(connected){samples++;if(elapsed>.060)slow++;if(samples>=50){if(slow>30&&resolution>.60){resolution=Math.max(.60,resolution-.15);renderer.setPixelRatio(resolution)}samples=slow=0}}
+ environment.update(dt,avatars.get(me)?.group.position);needsRender=false;
  if(connected){if(keys.has('KeyQ'))camAngle+=dt*1.7;if(keys.has('KeyE'))camAngle-=dt*1.7;}
  for(const a of avatars.values()){
     const pos=a.group.position,dist=Math.hypot(a.x-pos.x,a.z-pos.z);
@@ -141,7 +146,7 @@ function frame(t){
  }
  const a=avatars.get(me);if(a&&ready){
   const [x,z]=fwd(),p=a.group.position;
-  const target=new THREE.Vector3(p.x,p.y+(a.pose==='kneel'?1.0:1.4),p.z);
+  const target=new THREE.Vector3(p.x,p.y+(a.pose==='kneel'?1.2:1.65),p.z);
   const desired=new THREE.Vector3(-x*Math.cos(camPitch)*camDistance,Math.sin(camPitch)*camDistance,-z*Math.cos(camPitch)*camDistance);
   let frac=1;
   for(let i=1;i<=36;i++){

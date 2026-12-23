@@ -213,7 +213,7 @@ export function decorate(scene,world,box,mat,mats){
  ])plaque(title,sub,x,y,z,6.8,1.65,rot,kind);
  // Lamps provide a deliberately warm/cool contrast instead of uniform blue darkness.
  const lights=[[-7.9,4.6,8,0xffa756],[7.9,4.6,8,0x4dd7c1],[-7.8,4.6,-10,0x68c4bc],[7.8,4.6,-10,0xff9f50],[-3.9,3.6,-18,0xff9b54],[3.9,3.6,-18,0xff9b54],[0,9.0,20,0xffad59],[0,12,-30,0xff794a]];
- for(let i=0;i<lights.length;i++){const [x,y,z,c]=lights[i];const m=i%2?cyan:orange;B(black,x,y+.04,z,.75,.22,.33);B(m,x,y-.08,z,.64,.10,.26);const l=new THREE.PointLight(c,47,19,2);l.position.set(x,y-.22,z);scene.add(l)}
+ for(let i=0;i<lights.length;i++){const [x,y,z,c]=lights[i];const m=i%2?cyan:orange;B(black,x,y+.04,z,.75,.22,.33);B(m,x,y-.08,z,.64,.10,.26);}
  // Low-cost emissive light puddles and contact shade give the paved street depth.
  const pool=tex(128,128,(c,w,h)=>{let g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,.62)');g.addColorStop(.38,'rgba(255,255,255,.29)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
  for(const [x,y,z,c] of lights){floorPanel(new THREE.MeshBasicMaterial({map:pool,color:c,transparent:true,opacity:.26,depthWrite:false,blending:THREE.AdditiveBlending}),x,z,8,8,.045)}
@@ -222,5 +222,10 @@ export function decorate(scene,world,box,mat,mats){
  // Ambient steam sprites: restrained, animated, seeded so the environment remains stable.
  const vapor=tex(128,128,(c,w,h)=>{let g=c.createRadialGradient(64,64,5,64,64,60);g.addColorStop(0,'rgba(190,181,164,.32)');g.addColorStop(.5,'rgba(174,167,149,.17)');g.addColorStop(1,'rgba(170,170,170,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
  const steam=[];for(const [x,z] of [[-10.2,6],[10.2,-9],[-10.3,-29],[10.8,30]])for(let i=0;i<5;i++){let o=new THREE.Sprite(new THREE.SpriteMaterial({map:vapor,transparent:true,depthWrite:false,opacity:.7}));scene.add(o);steam.push({o,x,z,p:i/5,drift:(rnd()-.5)*.8})}
- return {update(dt){for(const a of steam){a.p=(a.p+dt*.19)%1;const p=a.p;a.o.position.set(a.x+a.drift*p,p*3.1+.1,a.z+.5*p);a.o.scale.setScalar(.6+p*2.5);a.o.material.opacity=.8*Math.sin(p*Math.PI)}}};
+ const activeLights=Array.from({length:3},()=>{const l=new THREE.PointLight(0xffa756,47,19,2);scene.add(l);return l});
+ function lightAt(p){const nearest=lights.slice().sort((a,b)=>(a[0]-p.x)**2+(a[2]-p.z)**2-((b[0]-p.x)**2+(b[2]-p.z)**2)).slice(0,3);
+  for(let i=0;i<3;i++){const [x,y,z,c]=nearest[i];activeLights[i].position.set(x,y-.22,z);activeLights[i].color.setHex(c)}
+ }
+ lightAt({x:0,z:8});
+ return {update(dt,p){if(p)lightAt(p);for(const a of steam){a.p=(a.p+dt*.19)%1;const p=a.p;a.o.position.set(a.x+a.drift*p,p*3.1+.1,a.z+.5*p);a.o.scale.setScalar(.6+p*2.5);a.o.material.opacity=.8*Math.sin(p*Math.PI)}}};
 }
