@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {wrapSpeech,bubbleOpacity} from './chat-bubble.js';
+const measure=s=>Array.from(s).length*10;
+assert.deepEqual(wrapSpeech('Привет мир!',measure,70),['Привет','мир!']);
+const long='я'.repeat(200);
+const split=wrapSpeech(long,measure,80);
+assert.equal(split.join(''),long);
+assert(split.every(v=>measure(v)<=80));
+assert.deepEqual(wrapSpeech(' 😺   привет ',measure,80),['😺 привет']);
+assert.equal(bubbleOpacity({until:5000},4200),1);
+assert.equal(bubbleOpacity({until:5000},4750),.5);
+assert.equal(bubbleOpacity({until:5000},5500),0);
+console.log('PASS: word wrap, emoji, long unbroken text and expiration');

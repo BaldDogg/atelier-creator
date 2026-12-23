@@ -1,14 +1,18 @@
 import * as THREE from 'three';
-import {CharacterScene} from '/atelier/src/scene.mjs';
-import {gameAppearance} from '/atelier/src/state.mjs';
+import {CharacterScene} from '/atelier/v05/src/scene.mjs';
+import {gameAppearance} from '/atelier/v05/src/state.mjs';
 import {rigAvatar} from './rig.js';
 import {decorate} from './gothic.js';
-const VERSION='0.4';
+import {makeBubble, disposeBubble, bubbleOpacity} from './chat-bubble.js';
+import {createQuests} from './quests.js';
+import {loadProps} from './props.js';
+const VERSION='0.5';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);
 const world=await fetch(new URL('./world.json',import.meta.url),{cache:'no-cache'}).then(r=>r.json());
 const scene=new THREE.Scene();
+const quests=createQuests(scene,send);
 scene.background=new THREE.Color(0x322b28);scene.fog=new THREE.FogExp2(0x473d35,.019);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,180);
 let renderer;
@@ -29,7 +33,9 @@ const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,m,x,y,z,w,h,d){
  const o=new THREE.Mesh(boxGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;
 }
-const environment=decorate(scene,world,box,mat,{dark,side,trim,rust,amber,teal});
+const customProps=await loadProps(scene,world).then(()=>true).catch(err=>{console.warn('Model pack unavailable',err);return false});
+ const environment=decorate(scene,world,box,mat,{dark,side,trim,rust,amber,teal},customProps);
+ $('view').dataset.assetPack=customProps?'blender':'fallback';
  // Batch all reusable static geometries, including pipes and floor details.
  const groups=new Map();
  for(const object of [...scene.children]) if(object.isMesh&&!object.material.transparent){
@@ -50,7 +56,7 @@ const environment=decorate(scene,world,box,mat,{dark,side,trim,rust,amber,teal})
 function label(text){
  const c=document.createElement('canvas');c.width=320;c.height=64;const g=c.getContext('2d');
  g.fillStyle='rgba(9,15,20,.85)';g.fillRect(0,7,320,49);g.font='600 25px system-ui';g.fillStyle='#efe4c8';g.textAlign='center';g.textBaseline='middle';g.fillText(text,160,32,305);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));p.scale.set(1.65,.33,1);p.position.y=2.05;return p;
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true,depthWrite:false,transparent:true}));p.scale.set(1.45,.29,1);p.position.y=2.05;return p;
 }
 const palette={amber:0xb68b49,crimson:0x913439,steel:0x607a8d,jade:0x477970};
 function createAvatar(p){
@@ -65,7 +71,7 @@ function createAvatar(p){
  }
  const name=label(p.name);group.add(name);group.position.set(p.x,0,p.z);scene.add(group);
  const shadow=new THREE.Mesh(shadowGeo,new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(p.x,.052,p.z);scene.add(shadow);
- const a={shadow,group,body,limbs,x:p.x,z:p.z,y:p.y||0,pose:p.pose||'idle',yaw:p.yaw,phase:0,model:null,atelier:null,rig:null,label:name,removed:false};
+ const a={shadow,group,body,limbs,x:p.x,z:p.z,y:p.y||0,pose:p.pose||'idle',yaw:p.yaw,phase:0,model:null,atelier:null,rig:null,label:name,bubble:null,removed:false};
  const bodyPivot=new THREE.Group();group.add(bodyPivot);
  const model=new CharacterScene(null, null, {renderer,parent:bodyPivot});a.model=model;
  model.character.visible=false;
@@ -75,8 +81,8 @@ function createAvatar(p){
  }).catch(error=>{console.warn('Atelier avatar load',error.message);model.dispose();body.visible=true;if(!a.removed)addMessage('Система','Модель '+p.name+' не загрузилась; временный аватар.');});
  return a;
 }
-function release(a){a.removed=true;a.rig?.dispose();a.model?.dispose();scene.remove(a.group);scene.remove(a.shadow);a.shadow.material.dispose();a.group.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});}
-const avatars=new Map();let me=null, ws=null, connected=false, camAngle=Math.PI,camPitch=.09,camDistance=7.1, ready=false;
+function release(a){if(a.bubble)disposeBubble(a.bubble);a.bubble=null;a.removed=true;a.rig?.dispose();a.model?.dispose();scene.remove(a.group);scene.remove(a.shadow);a.shadow.material.dispose();a.group.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});}
+const avatars=new Map(),pendingSpeech=new Map();let me=null, ws=null, connected=false, camAngle=Math.PI,camPitch=.09,camDistance=7.1, ready=false;
 const keys=new Set();const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
 const focusText=()=>['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
 window.addEventListener('keydown',e=>{if(connected&&e.code==='Enter'&&!focusText()){e.preventDefault();$('chatInput').focus();keys.clear();return;}if(!focusText()&&connected&&!e.repeat&&(e.code==='Space'||e.code==='KeyK')){e.preventDefault();send({type:'action',action:e.code==='Space'?'jump':'kneel'});return;}if(!focusText()&&movement.has(e.code)){keys.add(e.code);e.preventDefault();}});
@@ -92,6 +98,12 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])view.addEv
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('wheel',e=>{if(!connected)return;e.preventDefault();camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.008,2.8,12);},{passive:false});
 function addMessage(name,text){let p=document.createElement('p'), b=document.createElement('b');b.textContent=name+': ';p.append(b,document.createTextNode(text));$('messages').append(p);while($('messages').children.length>80)$('messages').firstChild.remove();$('messages').scrollTop=$('messages').scrollHeight}
+function showSpeech(id,text){
+ const a=avatars.get(id);if(!a){pendingSpeech.set(id,{text,received:performance.now()});return}
+ if(a.bubble)disposeBubble(a.bubble);
+ a.bubble=makeBubble(text);a.group.add(a.bubble.sprite);
+ a.bubble.sprite.position.y=a.label.position.y+.20+a.bubble.sprite.scale.y/2;
+}
 function setStatus(s){$('status').textContent=s;}
 function setChat(on){$('chatInput').disabled=!on;$('chatForm').querySelector('button').disabled=!on}
 function send(d){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(d))}
@@ -104,13 +116,15 @@ $('joinForm').addEventListener('submit',e=>{
    if(d.type==='welcome'){me=d.id;connected=true;ready=false;$('join').hidden=true;setChat(true);setStatus('СВЯЗЬ УСТАНОВЛЕНА');$('name').blur();}
    if(d.type==='state'){
       const seen=new Set(d.players.map(p=>p.id));
+      for(const [id,p] of pendingSpeech)if(performance.now()-p.received>3000)pendingSpeech.delete(id);
       for(const [id,a] of avatars)if(!seen.has(id)){release(a);avatars.delete(id)}
-      for(const p of d.players){let a=avatars.get(p.id);if(!a){a=createAvatar(p);avatars.set(p.id,a)}a.x=p.x;a.z=p.z;a.y=p.y||0;a.pose=p.pose||'idle';a.yaw=p.yaw}
+      for(const p of d.players){let a=avatars.get(p.id);if(!a){a=createAvatar(p);avatars.set(p.id,a);const pending=pendingSpeech.get(p.id);if(pending){pendingSpeech.delete(p.id);if(performance.now()-pending.received<3000)showSpeech(p.id,pending.text)}}a.x=p.x;a.z=p.z;a.y=p.y||0;a.pose=p.pose||'idle';a.yaw=p.yaw}
       $('online').textContent='На связи: '+d.players.length;ready=true;
    }
-   if(d.type==='chat')addMessage(d.name,d.text);
+   if(d.type==='quest')quests.receive(d);
+   if(d.type==='chat'){addMessage(d.name,d.text);if(typeof d.id==='string'&&typeof d.text==='string')showSpeech(d.id,d.text)}
  });
- ws.addEventListener('close',()=>{connected=false;ready=false;keys.clear();setChat(false);setStatus('НЕТ СВЯЗИ');$('join').hidden=false;if(!$('joinError').textContent)$('joinError').textContent='Связь прервана. Можно войти снова.';for(const a of avatars.values())release(a);avatars.clear();});
+ ws.addEventListener('close',()=>{connected=false;ready=false;keys.clear();setChat(false);setStatus('НЕТ СВЯЗИ');$('join').hidden=false;if(!$('joinError').textContent)$('joinError').textContent='Связь прервана. Можно войти снова.';for(const a of avatars.values())release(a);avatars.clear();pendingSpeech.clear();quests.reset();});
  ws.addEventListener('error',()=>{$('joinError').textContent='Не удалось подключиться к серверу.'});
 });
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();let t=$('chatInput').value.trim();if(t){send({type:'chat',text:t});$('chatInput').value='';$('chatInput').blur();}});
@@ -140,12 +154,18 @@ function frame(t){
     let yaw=a.body.rotation.y,dy=Math.atan2(Math.sin(a.yaw-yaw),Math.cos(a.yaw-yaw));a.body.rotation.y+=dy*k;
     if(a.atelier){a.atelier.rotation.y=a.body.rotation.y;a.rig?.update(dt,a.pose,dist);}
     const labelY=(a.model?.height||1.75)+.3-(a.pose==='kneel'?.55:0);a.label.position.y+=(labelY-a.label.position.y)*k;
+    if(a.bubble){
+      const opacity=bubbleOpacity(a.bubble,t);
+      if(opacity<=0){disposeBubble(a.bubble);a.bubble=null;}
+      else {a.bubble.sprite.material.opacity=opacity;a.bubble.sprite.position.y=a.label.position.y+.18+a.bubble.sprite.scale.y/2;}
+    }
     if(!a.atelier)a.body.position.y+=( (a.pose==='kneel'?-0.46:0)-a.body.position.y)*k;
     a.phase+=dt*10;const sway=dist>.035?Math.sin(a.phase)*.42:0;
     a.limbs.forEach((v,i)=>{v.arm.rotation.x=(i===0?1:-1)*sway;v.leg.rotation.x=(i===0?-1:1)*sway;});
  }
  const a=avatars.get(me);if(a&&ready){
   const [x,z]=fwd(),p=a.group.position;
+  quests.update(p,dt,camera);
   const target=new THREE.Vector3(p.x,p.y+(a.pose==='kneel'?1.2:1.65),p.z);
   const desired=new THREE.Vector3(-x*Math.cos(camPitch)*camDistance,Math.sin(camPitch)*camDistance,-z*Math.cos(camPitch)*camDistance);
   let frac=1;
@@ -161,3 +181,5 @@ function frame(t){
  renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
+$('joinForm').querySelector('button[type=submit]').disabled=false;
+$('status').textContent='ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ';

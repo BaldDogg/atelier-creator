@@ -1,6 +1,6 @@
 import asyncio, json, unittest, time, math
 from aiohttp.test_utils import TestServer, TestClient
-from server import create_app, clear, step, SPEED, RUN_SPEED, WORLD
+from server import create_app, clear, step, SPEED, RUN_SPEED, WORLD, normalize_appearance
 
 async def until(sock,predicate):
     end=time.monotonic()+3
@@ -14,16 +14,25 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         async with TestClient(TestServer(create_app())) as client:
             response=await client.get('/')
             self.assertIn('УЛЕЙ',await response.text())
-            for path in ('/assets/v04b/game.js','/assets/v04b/gothic.js','/assets/v04b/world.json','/assets/v04b/style.css',' /atelier/src/state.mjs'.strip(),'/atelier/'):
+            for path in ('/assets/v05/game.js','/assets/v05/quests.js','/assets/v05/quests.css','/assets/v05/props.js','/assets/v05/models/generator.json','/assets/v05/models/kiosk.json','/assets/v05/gothic.js','/assets/v05/chat-bubble.js','/assets/v05/world.json','/assets/v05/style.css','/atelier/v05/src/state.mjs','/atelier/v05/'):
                 r=await client.get(path);self.assertEqual(r.status,200,path);await r.read()
             a,b=await client.ws_connect('/ws'),await client.ws_connect('/ws')
             await a.send_json({'type':'join','name':'Альфа','color':'amber'})
             ai=(await until(a,lambda d:d['type']=='welcome'))['id']
+            q=await until(a,lambda d:d['type']=='quest')
+            self.assertEqual(q['target']['id'],'contract-1:1')
+            await a.send_json({'type':'quest','target':'contract-1:1'})
+            self.assertFalse((await until(a,lambda d:d['type']=='quest'))['ok'])
+            await a.send_json({'type':'move','dx':0,'dz':-1})
+            await until(a,lambda d:d['type']=='state' and any(v['id']==ai and v['z']<7.3 for v in d['players']))
+            await a.send_json({'type':'move','dx':0,'dz':0})
+            await a.send_json({'type':'quest','target':'contract-1:1'})
+            self.assertEqual((await until(a,lambda d:d['type']=='quest'))['target']['id'],'contract-1:2')
             await b.send_json({'type':'join','name':'Бета','color':'steel','appearance':{'height':999,'top':'none','hairstyle':'braid01','bad':'x'}})
             bi=(await until(b,lambda d:d['type']=='welcome'))['id']
             state=await until(a,lambda d:d['type']=='state' and len(d['players'])==2)
             initial=next(p for p in state['players'] if p['id']==bi)
-            self.assertEqual(initial['appearance']['hairstyle'],'braid01'); self.assertEqual(initial['appearance']['top'],'suit'); self.assertNotIn('bad',initial['appearance'])
+            self.assertEqual(initial['appearance']['hairstyle'],'braid01'); self.assertEqual(initial['appearance']['top'],'none'); self.assertNotIn('bad',initial['appearance'])
             self.assertLess(initial['appearance']['height'],999)
             await b.send_json({'type':'move','dx':1,'dz':0,'x':999})
             state=await until(a,lambda d:d['type']=='state' and any(p['id']==bi and p['x']>initial['x'] for p in d['players']))
@@ -40,9 +49,15 @@ class Checks(unittest.IsolatedAsyncioTestCase):
             await until(a,lambda d:d['type']=='state' and any(v['id']==bi and v['pose']=='idle' for v in d['players']))
 
             await a.send_json({'type':'chat','text':'Проверка связи'})
-            self.assertEqual((await until(b,lambda d:d['type']=='chat'))['text'],'Проверка связи')
+            received=await until(b,lambda d:d['type']=='chat')
+            self.assertEqual(received['text'],'Проверка связи')
+            self.assertEqual(received['id'],ai)
+            self.assertEqual((await until(a,lambda d:d['type']=='chat'))['id'],ai)
             await b.close(); await until(a,lambda d:d['type']=='state' and len(d['players'])==1)
             await a.close()
+    async def test_wardrobe(self):
+        self.assertEqual(normalize_appearance({'top':'none','bottom':'none','footwear':'none'})['bottom'],'none')
+        self.assertEqual(normalize_appearance({'top':'invalid'})['top'],'suit')
     async def test_obstacles(self):
         p={'x':5.5,'z':0,'move':(1,0),'yaw':0}
         self.assertTrue(clear(0,8))

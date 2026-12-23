@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {gameAppearance, initialState, applyOutfit, selectedGarments} from '../../src/state.mjs';
+const a=initialState();
+applyOutfit(a,'nude');
+const b=gameAppearance(a);
+assert.deepEqual([b.top,b.bottom,b.footwear],['none','none','none']);
+assert.deepEqual(selectedGarments(b),[]);
+assert.equal(gameAppearance({top:'invalid'}).top,'suit');
+assert.equal(gameAppearance({top:'none',bottom:'casualBottom'}).bottom,'casualBottom');
+console.log('PASS: original wardrobe including none survives shared game normalization');

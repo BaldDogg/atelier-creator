@@ -1,5 +1,6 @@
 """Private LAN prototype. Never trusts client position or HTML."""
 from aiohttp import web, WSMsgType
+from quests import init_quests, interact_quest
 from pathlib import Path
 import asyncio, json, math, secrets, time, argparse, contextlib, os, hmac
 ROOT = Path(__file__).parent / 'client'
@@ -55,8 +56,6 @@ def normalize_appearance(value):
         for k,options in SCHEMA['options'].items():
             v=value.get(k)
             if isinstance(v,str) and v in options: out[k]=v
-    for k in ('top','bottom'):
-        if out[k]=='none': out[k]='suit'
     return out
 
 def public(p, include_appearance):
@@ -117,6 +116,7 @@ async def connection(req):
            'move':(0,0),'input_at':0,'chat_at':0,'rate_start':time.monotonic(),'count':0,'ws':ws}
         app[PLAYERS][id]=p
         await ws.send_json({'type':'welcome','id':id,'tick':TICK})
+        await ws.send_json(init_quests(p))
         async for msg in ws:
             if msg.type!=WSMsgType.TEXT: continue
             now=time.monotonic()
@@ -136,13 +136,15 @@ async def connection(req):
                 if action=='jump' and p['y']<=.001 and not p['kneeling']: p['jump_pending']=True
                 elif action=='kneel' and p['y']<=.001:
                     p['kneeling']=not p['kneeling'];p['move']=(0,0)
+            elif d.get('type')=='quest':
+                await ws.send_json(interact_quest(p,d.get('target')))
             elif d.get('type')=='chat':
                 t=d.get('text')
                 if isinstance(t,str) and now-p['chat_at']>=.6:
                     t=' '.join(t.split())[:200]
                     if t:
                         p['chat_at']=now
-                        packet={'type':'chat','name':p['name'],'text':t}
+                        packet={'type':'chat','id':p['id'],'name':p['name'],'text':t}
                         await asyncio.gather(*(o['ws'].send_json(packet) for o in list(app[PLAYERS].values())),return_exceptions=True)
     except (asyncio.TimeoutError,ConnectionError): pass
     finally:
@@ -167,7 +169,10 @@ def create_app():
     app.router.add_get('/',index)
     app.router.add_get('/health',health)
     app.router.add_get('/atelier/',editor)
+    app.router.add_get('/atelier/v05/',editor)
+    app.router.add_static('/atelier/v05/src',ATELIER/'src',show_index=False)
     app.router.add_static('/atelier/src',ATELIER/'src',show_index=False)
+    app.router.add_static('/assets/v05',ROOT,show_index=False)
     app.router.add_static('/assets/v04b',ROOT,show_index=False)
     app.router.add_static('/assets/v04',ROOT,show_index=False)
     app.router.add_static('/assets',ROOT,show_index=False)

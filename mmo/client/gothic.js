@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Lower hive: a deterministic, modular environment, shared by every client.
 // All street-level obstacles are declared in world.json so server collision agrees.
-export function decorate(scene,world,box,mat,mats){
+export function decorate(scene,world,box,mat,mats,customProps=false){
  let seed=716903;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const tex=(w,h,draw,repeat=1)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t};
@@ -186,7 +186,7 @@ export function decorate(scene,world,box,mat,mats){
   for(const s of [-1,1]){B(trim,x+s*(w/2-.1),h/2,z,.2,h,.16);B(trim,x,h/2,z+s*(d/2-.02),w*.94,.12,.08)}
   if(w>2){for(let u=-w/2+.45;u<w/2;u+=.8)B(black,x+u,h*.5,z+d/2+.024,.08,h*.75,.07)}
  }
- for(const [i,[x,z,w,d,h]] of (world.props||[]).entries()){
+ if(!customProps)for(const [i,[x,z,w,d,h]] of (world.props||[]).entries()){
    const type=world.propTypes[i];B(black,x,.13,z,w,.26,d);
    if(type==='tank'){
      const r=Math.min(w,d)*.82;mesh(cylinder,iron,x,h*.49,z,r,h*.82,r);mesh(sphere,rust,x,h*.91,z,r,.57,r);mesh(cylinder,black,x,.3,z,r*1.1,.2,r*1.1);for(let y=.4;y<h-.3;y+=.8)mesh(cylinder,trim,x,y,z,r*1.07,.13,r*1.07);
