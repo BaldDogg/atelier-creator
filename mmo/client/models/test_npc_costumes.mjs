@@ -27,7 +27,7 @@ for(const style of ['prefect','merchant','guard','enginseer','worker']){
  }
  model.character.add(model.body);
  const kit=equipNPCCostume(model,style),meshes=kit.meshes;
- assert.ok(meshes.length>=3,style);
+ assert.ok(meshes.length>=1,style);
  let tris=0,minY=Infinity,maxY=-Infinity;
  model.character.updateWorldMatrix(true,true);
  for(const m of meshes){

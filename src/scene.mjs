@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js';
 import {assetUrl, readJson} from './assets.mjs';
-import {GARMENTS, WARDROBE, HAIRSTYLES, bodyMaterialGroups, socksCovered, deformSource, fitAttachment} from './state.mjs';
+import {GARMENTS, WARDROBE, HAIRSTYLES, bodyMaterialGroups, selectedGarments, socksCovered, deformSource, fitAttachment} from './state.mjs';
 import {paintTattooAtlas, installTattooShader} from './tattoos.mjs';
 import {cachedPromise, avatarResources} from './world-avatar-assets.mjs';
 
@@ -16,7 +16,7 @@ function sharedTexture(renderer, name, loader) {
   if (!cache) { cache = new Map(); worldTextures.set(renderer, cache); }
   return cachedPromise(cache, name, async () => {
     const t = await loader.loadAsync(assetUrl(name + '.webp'));
-    t.colorSpace = name.endsWith('-normal') ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    t.colorSpace = /-(normal|rough|metal|ao)$/.test(name) ? THREE.NoColorSpace : THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
   });
@@ -180,7 +180,7 @@ export class CharacterScene {
         const t = await loader.loadAsync(assetUrl(name + '.webp'));
         this.loadedTextures.push(t);
         if (this.disposed) { t.dispose(); return t; }
-        t.colorSpace = name.endsWith('-normal') ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+        t.colorSpace = /-(normal|rough|metal|ao)$/.test(name) ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         t.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
         return t;
       }),
@@ -242,8 +242,8 @@ export class CharacterScene {
       const garment = GARMENTS[name];
       const data = this.garmentData[name];
       const material = new THREE.MeshStandardMaterial({map: this.textures[garment.texture],
-        normalMap: garment.normal ? this.textures[garment.normal] : null, aoMap: garment.ao ? this.textures[garment.ao] : null, aoMapIntensity:.85,
-        normalScale: new THREE.Vector2(.55, .55), roughness: .85, metalness: .02,
+        normalMap: garment.normal ? this.textures[garment.normal] : null, aoMap: garment.ao ? this.textures[garment.ao] : null, aoMapIntensity:.85, roughnessMap:garment.rough?this.textures[garment.rough]:null, metalnessMap:garment.metal?this.textures[garment.metal]:null,
+        normalScale: new THREE.Vector2(.55, .55), roughness: garment.roughness ?? .85, metalness: garment.metalness ?? .02,
         side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
       const object = mesh(geometry(data), material, this.character);
       object.name = name;
@@ -359,7 +359,7 @@ export class CharacterScene {
   }
 
   updateBodyGroups(state) {
-    const key = [state.head, state.top, state.bottom, state.footwear].join(':');
+    const key = [state.bodyType, state.kit,state.head, state.top, state.bottom, state.footwear].join(':');
     if (this.lastWardrobe === key) return;
     this.lastWardrobe = key;
     for (const [name, garment] of Object.entries(GARMENTS)) {
@@ -394,11 +394,12 @@ export class CharacterScene {
       top = Math.max(top, this.source[id * 3 + 1]);
     }
     this.scale = state.height / 100 / (top - this.floor);
+    const worn = new Set(selectedGarments(state));
     for (const [name, garment] of Object.entries(GARMENTS)) {
       const item = this.garments[name];
       if (!item) continue;
-      item.object.visible = state[garment.slot] === name;
-      item.object.material.color.set(state[WARDROBE[garment.slot].color]);
+      item.object.visible = worn.has(name);
+      item.object.material.color.set(garment.slot==='kit'?'#ffffff':state.kit&&state.kit!=='none'?(garment.slot==='footwear'?'#292b2a':state.kit==='merchant'&&garment.slot==='bottom'?'#565347':state[WARDROBE[garment.slot].color]):state[WARDROBE[garment.slot].color]);
       if (!item.object.visible) continue;
       fitAttachment(this.garmentData[name].fit, this.source, item.positions);
       if (garment.slot === 'footwear') {
@@ -450,8 +451,8 @@ export class CharacterScene {
     this.tattooUniforms.tattooInk.value.set(state.tattooColor);
     this.tattooUniforms.tattooStrength.value = state.tattoo === 'none' ? 0 : state.tattooOpacity / 100;
     this.skinMaterial.color.set(state.skin);
-    this.suitTints.top.value.set(state.topColor);
-    this.suitTints.bottom.value.set(state.bottomColor);
+    this.suitTints.top.value.set(state.kit==='guard'?'#48544c':state.topColor);
+    this.suitTints.bottom.value.set(state.kit==='guard'?'#48544c':state.bottomColor);
     for (const [name, item] of Object.entries(this.garments)) {
       if (item.object.visible) this.updateMesh(item.object, this.garmentData[name], item.positions);
     }
@@ -460,7 +461,7 @@ export class CharacterScene {
     fitAttachment(this.data.eyes.fit, this.source, this.eyePositions);
     this.updateMesh(this.eyes, this.data.eyes, this.eyePositions);
     for (const [name, {object, positions}] of Object.entries(this.hairs)) {
-      object.visible = !robot && name === state.hairstyle;
+      object.visible = !robot && state.kit!=='enginseer' && name === state.hairstyle;
       object.material.color.set(state.hair);
       if (object.visible) {
         fitAttachment(this.hairData[name].fit, this.source, positions);

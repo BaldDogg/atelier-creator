@@ -104,6 +104,15 @@ export const WARDROBE = {
 export const BODY_TYPES = [['female', 'Женское'], ['male', 'Мужское']];
 export const KITS = [['none','Без снаряжения'],['prefect','Префект'],['merchant','Торговец'],['guard','Страж'],['enginseer','Техноадепт'],['worker','Рабочий']];
 export const GARMENTS = {
+  hiveOfficerMale: {slot:'kit',texture:'hiveOfficerMale',normal:'hiveOfficerMale-normal'},
+  hiveOfficerFemale: {slot:'kit',texture:'hiveOfficerFemale',normal:'hiveOfficerFemale-normal'},
+  hiveGuardBase: {slot:'kit',texture:'hiveGuardBase',normal:'hiveGuardBase-normal',rough:'hiveGuardBase-rough',metal:'hiveGuardBase-metal',roughness:1,metalness:.8},
+  hiveGuard: {slot:'kit',texture:'hiveGuard',metalness:.43,roughness:.55},
+  hiveHood: {slot:'kit',texture:'hiveRobe',normal:'hiveRobe-normal'},
+  hiveHoodDown: {slot:'kit',texture:'hiveRobe',normal:'hiveRobe-normal'},
+  hiveRobe: {slot:'kit',texture:'hiveRobe',normal:'hiveRobe-normal'},
+  hiveTrader: {slot:'kit',texture:'hiveTrader'},
+  hiveWorker: {slot:'kit',texture:'hiveWorker',normal:'hiveWorker-normal'},
   maleCasualTop: {slot:'top', texture:'maleCasual', normal:'maleCasual-normal', ao:'maleCasual-ao'},
   maleCasualBottom: {slot:'bottom', texture:'maleCasual', normal:'maleCasual-normal', ao:'maleCasual-ao', coversSocks:true},
   maleCoatTop: {slot:'top', texture:'maleCoat', normal:'maleCoat-normal', ao:'maleCoat-ao'},
@@ -135,11 +144,24 @@ export function applyOutfit(state, name) {
   state.kit = 'none';
   return true;
 }
+// A role is a complete, authored clothing ensemble, not additional virtual
+// clothes floating over the existing garment. The normal wardrobe stays
+// untouched when a player deselects a kit.
 export function selectedGarments(state) {
-  return Object.keys(WARDROBE).map(slot => state[slot]).filter(name => Object.hasOwn(GARMENTS, name));
+  let names;
+  const shoes=state.footwear==='none'?'boots':state.footwear;
+  switch(state.kit){
+    case 'prefect': names=[state.bodyType==='male'?'hiveOfficerMale':'hiveOfficerFemale','leatherShoes'];break;
+    case 'guard': names=['hiveGuardBase','hiveGuard'];break;
+    case 'enginseer': names=['hiveRobe',state.head==='robot'?'hiveHoodDown':'hiveHood',shoes];break;
+    case 'worker': names=['hiveWorker',shoes];break;
+    case 'merchant': names=['hiveTrader',state.bodyType==='male'?'maleCoatBottom':'casualBottom',shoes];break;
+    default: names=Object.keys(WARDROBE).map(slot=>state[slot]);
+  }
+  return names.filter(name=>Object.hasOwn(GARMENTS,name));
 }
 export function socksCovered(state) {
-  return state.bottom === 'suit' || !!GARMENTS[state.bottom]?.coversSocks;
+  return state.kit!=='none' && !!state.kit || state.bottom === 'suit' || !!GARMENTS[state.bottom]?.coversSocks;
 }
 export function bodyMaterialGroups(data, state, garments) {
   const hidden = new Set(selectedGarments(state).flatMap(name => GARMENTS[name].slot === 'footwear' && socksCovered(state)
@@ -151,7 +173,8 @@ export function bodyMaterialGroups(data, state, garments) {
     if (sourceIds.every(id => hidden.has(id))) continue;
     const y = sourceIds.reduce((sum, id) => sum + data.vertices[id][1], 0) / 3;
     if (state.head === 'robot' && y > 5.25) continue;
-    const group = y > .8 ? (state.top === 'suit' ? 1 : 0) : (state.bottom === 'suit' ? 2 : 0);
+    const plain=!state.kit||state.kit==='none';
+    const group = y > .8 ? ((plain&&state.top==='suit')?1:0) : ((plain&&state.bottom==='suit')?2:0);
     groups[group].push(...face);
   }
   return groups;

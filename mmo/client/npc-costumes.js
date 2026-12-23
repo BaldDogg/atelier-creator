@@ -401,232 +401,35 @@ function kitBuilder(model){
  }
  return {f,add,sphere,disc,torus,pipe,sweep,sheet,band,profile,poly3,box,bodyPath,button,buckle,belt,pouch,strap,jacket,sleeveCuff,coat,badge,neckBand,cap,hood,goggles,helmet,pauldron,armArmor,legGuard,finish}
 }
-function prefect(K){
- const {f,coat,neckBand,cap,pauldron,poly3,bodyPath,button,disc,profile,sheet,strap,belt,badge,pipe}=K;
- const navy=0x162435,red=0x5e191e,gold=0xb18a43,edge=0x444c57;
- K.jacket(navy,0x443b3c,'cloth',.15);coat(.265,navy,red);neckBand(red,gold);belt(0x282123,gold,.565);cap(navy,red,gold);
- for(const s of [-1,1]){
-  pauldron(s,0x92703c,gold,true);K.sleeveCuff(s,red,gold);
-  // Cut-and-sewn double-breasted lapels, burgundy facing and brass piping.
-  poly3('chest','cloth',navy,[[s*.026,.592],[s*(f.wa.w-.01),.61],[s*f.ch.w,.735],[s*f.sh.w*.78,.794],[s*.036,.813],[s*.018,.729]],1,.013,.008,.003);
-  poly3('chest','cloth',red,[[s*.028,.805],[s*.089,.773],[s*.060,.705],[s*.026,.737]],1,.028,.006,.0028);
-  bodyPath('chest','cloth',gold,[[s*.03,.803],[s*.089,.772],[s*.06,.707]],1,.044,.0024);
-  for(let i=0;i<4;i++)button(s*.049,.635+i*.036,gold,1,.0075);
- }
- // Medal bar: coloured ribbons, three individually modeled orders.
- const z=f.surface(.077,.745)+.033;
- for(let i=0;i<3;i++){
-  const x=.063+i*.019,y=.752,c=[red,0x446a81,0xd1bb93][i];
-  profile('chest','cloth',c,[[x-.008,y+.015],[x+.007,y+.015],[x+.007,y-.009],[x,y-.016],[x-.008,y-.009]],z,.004,.001);
-  disc('chest','metal',gold,x,y-.019,z+.006,.009,.007)
- }
- badge('chest',-.069,.751,f.surface(-.069,.751)+.034,.029,gold);
- for(let i=0;i<3;i++)pipe('upper1','metal',gold,[[f.sh.w+.024,.795-i*.004,.02],[f.sh.w-.035,.766-i*.003,f.surface(.105,.766)+.040],[.061,.748-i*.013,f.surface(.061,.748)+.026]],.0024)
-}
-function merchant(K){
- const {f,neckBand,band,coat,belt,pouch,strap,bodyPath,sheet,box,buckle,pipe,button}=K;
- const ochre=0x765844,teal=0x426b65,leather=0x524033,trim=0xa48e71;
- K.jacket(0x635345,0x9d8b72,'cloth',.27);coat(.36,0x635345,trim);for(const s of [-1,1])K.sleeveCuff(s,0x635345,trim);belt(leather,0xc0a164,.553);neckBand(teal,0x90a293,.83);
- const n=f.ne,zc=(n.front+n.back)*.5;
- // Three wrap layers, sewn pleated scarf, loose end crossing chest.
- for(let i=0;i<3;i++)band('chest','cloth',i%2?0x527a73:teal,[[.786+i*.021,n.w*1.54+.014,.075,zc],[.812+i*.013,n.w*1.42+.009,.068,zc]],0,2*PI,{edge:0x8b9b80,edgeR:.002,fold:.10,sides:23});
- sheet('chest','cloth',teal,[[.785,-.014,.055,.024],[.753,.015,.079,.036],[.712,.035,.092,.032],[.664,.025,.073,.028]],1,{trim:0x98a996,trimWidth:.003,fold:.004});
- for(let j=0;j<4;j++)bodyPath('chest','cloth',0xb4b5a0,[[.031+j*.010,.685],[.029+j*.010,.665]],1,.032,.0017);
- strap([-.109,.783],[.10,.59],.026,leather,'chest',.039);
- buckle('chest',-.041,.722,f.surface(-.041,.722)+.054,.031,.034,0xb99563);
- for(const s of [-1,1]){
-  const x=s*Math.max(f.hi.w,.12)*.85,z=f.surface(x,.514)+.038;
-  pouch('pelvis',x,.50,z,.066,.09,.056,s===1?0x67452e:0x504438);
- }
- pouch('pelvis',f.hi.w*.86,.438,-.04,.10,.15,.082,ochre);
- for(let i=0;i<3;i++)button(-.04,.65+i*.036,0xc3aa73,1,.006);
-}
-function guard(K){
- const {f,poly3,sheet,bodyPath,belt,badge,pouch,pauldron,helmet,button,legGuard,band,box}=K;
- const iron=0x25383a,edge=0x58675d,light=0x978e68;
- K.jacket(0x28312e,0x505c52,'leather',.08);belt(0x282e2b,edge,.548);helmet(iron,edge);
- for(const s of [-1,1]){
-  pauldron(s,iron,edge,false);legGuard(s,iron,edge,true);K.armArmor(s,iron,edge);
-  const x=s*f.hi.w*.72;pouch('pelvis',x,.515,f.surface(x,.515)+.033,.061,.079,.035,0x414f42);
- }
- // Individual fitted breast plates with raised seams and layered abdomen armor.
- const w=f.ch.w*.91;
- sheet('chest','metal',iron,[[.645,-w*.61,w*.61,.044],[.659,-w*.77,w*.77,.046],[.685,-w*.95,w*.95,.047],[.713,-w,w,.046],[.74,-w,w,.044],[.762,-w,w,.044],[.785,-w*.65,w*.65,.037]],1,{trim:edge,trimKind:'metal',trimWidth:.0038,cols:24});
- // Secondary center ridge and reinforcing seams (curved fitted surfaces).
- for(const s of [-1,1])bodyPath('chest','metal',0x6b7b76,[[s*w*.24,.773],[s*w*.37,.740],[s*w*.42,.708],[s*w*.31,.674]],1,.055,.0028);
- poly3('chest','metal',edge,[[-w*.78,.764],[0,.777],[w*.78,.764],[w*.67,.742],[0,.753],[-w*.67,.742]],1,.051,.003,.002);
- for(let i=0;i<4;i++){
-  let y=.642-i*.024,ww=f.wa.w*(1-i*.035);
-  poly3('chest','metal',i%2?0x4a6263:iron,[[-ww,y+.019],[-ww*.88,y+.025],[ww*.88,y+.025],[ww,y+.019],[ww*.78,y-.010],[0,y-.017],[-ww*.78,y-.010]],1,.023,.011,.003);
-  bodyPath('chest','metal',edge,[[-ww*.75,y+.015],[0,y+.016],[ww*.75,y+.015]],1,.035,.0018)
- }
- badge('chest',0,.722,f.surface(0,.722)+.057,.040,light);
- for(const s of [-1,1])for(const y of [.752,.694,.620])button(s*w*.82,y,light,1,.0045);
- // Back armor plate and detachable utility harness.
- sheet('chest','metal',iron,[[.606,-f.wa.w*.8,f.wa.w*.8,.02],[.68,-w,w,.02],[.752,-w*.82,w*.82,.027],[.784,-w*.62,w*.62,.018]],-1,{trim:edge,trimKind:'metal',trimWidth:.0035,cols:10});
-}
-function enginseer(K){
- const {f,hood,coat,belt,poly3,sweep,pipe,torus,disc,sphere,box,badge,pouch,band,sheet,strap,bodyPath}=K;
- const red=0x5f171a,deep=0x3d1014,gold=0x9e8653,dark=0x262b2c,brass=0x99713b;
- K.jacket(red,gold,'cloth',.11);coat(.095,red,gold);for(const s of [-1,1])K.sleeveCuff(s,deep,gold);hood(red,gold);belt(0x352826,brass,.58);
- // Outer, split chest tabard with heavy folds and cog reliquary.
- sheet('chest','cloth',deep,[[.805,-.068,.068,.028],[.745,-.093,.093,.028],[.66,-.074,.074,.025],[.595,-.062,.062,.025]],1,{trim:gold,trimWidth:.0038,fold:.006});
- sheet('pelvis','cloth',deep,[[.578,-.064,.064,.034],[.46,-.080,.08,.066],[.31,-.097,.097,.083],[.16,-.117,.117,.090]],1,{trim:gold,trimWidth:.0038,fold:.012});
- badge('chest',0,.705,f.surface(0,.705)+.052,.035,brass);
- // Measured head respirator; metal scalloped contour with central grille
- // and twin filters, cables tied into backpack.
- const H=f.head,mouthY=H.ey-H.h*.64,z=H.front+.019,w=H.w*.94;
- sphere('chest','metal',dark,H.x,mouthY,z,w,.040,.026);
- const points=[[H.x-.031,mouthY+.014],[H.x+.031,mouthY+.014],[H.x+.026,mouthY-.016],[H.x,mouthY-.024],[H.x-.026,mouthY-.016]];
- K.profile('chest','metal',0x686b66,points,z+.023,.009,.003);
- for(let i=0;i<4;i++)box('chest','metal',0x1d2425,H.x-.017+i*.011,mouthY-.002,z+.035,.005,.019,.004,.001)
- for(const s of [-1,1]){
-  const xx=H.x+s*w*.88;
-  disc('chest','metal',brass,xx,mouthY+.001,z+.008,.017,.024);
-  torus('chest','metal',dark,xx,mouthY+.001,z+.025,.015);
-  disc('chest','metal',0x949087,xx,mouthY+.001,z+.032,.010,.004);
-  pipe('chest','leather',0x181e1f,[[xx,mouthY-.01,z],[H.x+s*(H.w+.024),mouthY-.035,z-.04],[s*.095,.80,-.055],[s*.108,.735,-.131]],.008)
- }
- // Machine backpack, separate pressurized cylinders with caps, vents,
- // dial and bundled flexible conduit, all behind actual body.
- const b=f.extent(.72),back=Math.min(-.072,b.back)-.042;
- box('chest','metal',dark,0,.714,back,.162,.178,.085,.014);
- box('chest','metal',0x58615e,0,.721,back-.050,.124,.141,.029,.008);
- for(const s of [-1,1]){
-  const x=s*.083;
-  sphere('chest','metal',dark,x,.714,back,.035,.079,.034);
-  for(const y of [.66,.77])disc('chest','metal',brass,x,y,back,.037,.021,'y');
-  sphere('chest','metal',0x69716a,x,.788,back,.024,.021,.024);
-  pipe('chest','metal',brass,[[x,.775,back],[x+s*.018,.820,back-.007],[x+s*.037,.812,back+.052],[x+s*.012,.754,back+.084]],.006);
- }
- for(let i=0;i<5;i++)box('chest','metal',0x232925,0,.668+i*.025,back-.068,.087,.009,.012,.002);
- for(const s of [-1,1]){
-  strap([s*.085,.786],[s*.055,.635],.017,0x48352a,'chest',.038);
-  pouch('pelvis',s*f.hi.w*.85,.534,f.surface(s*f.hi.w*.85,.534)+.039,.053,.085,.042,0x4f3c2b)
- }
-}
-function worker(K){
- const {f,sheet,strap,belt,pouch,buckle,bodyPath,box,goggles,poly3,disc,legGuard}=K;
- const canvas=0x74674b,leather=0x6b4730,edge=0xb29769,dark=0x353c3b;
- K.jacket(0x6d654b,0x9b8b65,'cloth',.21);for(const s of [-1,1])K.sleeveCuff(s,0x58543f,edge,true);goggles(0x6f5741,0x678276,.036);belt(0x51402c,0xa18b57,.55);
- // Sculpted dark leather work apron, broad lower panel, raised seams and front pockets.
- const w=Math.max(.10,f.ch.w*.86);
- sheet('chest','leather',leather,[[.765,-w*.56,w*.56,.021],[.724,-w*.80,w*.80,.022],[.675,-w,w,.024],[.61,-f.wa.w*.86,f.wa.w*.86,.026],[.555,-f.hi.w*.86,f.hi.w*.86,.028]],1,{trim:edge,trimWidth:.0027,fold:.0035});
- sheet('pelvis','leather',leather,[[.555,-f.hi.w*.86,f.hi.w*.86,.034],[.485,-f.hi.w*.99,f.hi.w*.99,.044],[.405,-f.hi.w,f.hi.w,.058],[.34,-f.hi.w*1.05,f.hi.w*1.05,.072]],1,{trim:edge,trimWidth:.0034,fold:.009});
- for(const s of [-1,1]){
-  strap([s*.073,.782],[s*.048,.705],.023,canvas,'chest',.036);
-  let z=f.surface(s*.052,.719)+.052;buckle('chest',s*.052,.719,z,.024,.028,0xb5ab87);
-  pouch('pelvis',s*f.hi.w*.92,.505,f.surface(s*f.hi.w*.92,.505)+.043,.061,.088,.048,dark)
- }
- // Sewn tool pockets with contrasting welt/rivets rather than flat texture badges.
- for(const x of [-.045,.045]){
-  const z=f.surface(x,.641)+.037;
-  box('chest','leather',0x7b583b,x,.641,z,.071,.074,.013,.004);
-  box('chest','leather',edge,x,.673,z+.011,.066,.010,.005,.002);
-  for(const s of [-1,1])disc('chest','metal',0xab9f7e,x+s*.026,.668,z+.012,.004,.004)
- }
- for(const s of [-1,1])legGuard(s,0x434b47,0x84806b);
- bodyPath('chest','cloth',edge,[[-.045,.747],[0,.735],[.045,.747]],1,.039,.0018);
-}
-const styles={prefect,merchant,guard,enginseer,worker};
-const roleMaterials={
- prefect:{upper:0x162435,lower:0x18202d,boots:0x211e21,sleeve:0x162435,glove:0x302724,gloves:false},
- merchant:{upper:0x796149,lower:0x4c4940,boots:0x473326,sleeve:0x635345,gloves:false},
- guard:{upper:0x25322b,lower:0x303e34,boots:0x272d2c,sleeve:0x33443a,glove:0x242b2a,gloves:true},
- enginseer:{upper:0x5f171a,lower:0x3d1014,boots:0x282021,sleeve:0x5f171a,glove:0x2c3531,gloves:true},
- worker:{upper:0x71664e,lower:0x535445,boots:0x3c3028,sleeve:0x71664e,glove:0x574532,gloves:true,rolled:true}
-};
-/** Upgrade the whole underlying Atelier wardrobe with matched physically
- * based cloth and leather materials. Mesh geometry and original fit stay
- * intact; original clothing can be restored independently. */
-function uniforms(model,style){
- const cfg=roleMaterials[style],changed=[],materials=[];
- for(const [name,item] of Object.entries(model.garments||{})){
-  if(!item.object.visible)continue;
-  const actual=model.character.children.find(o=>o.isMesh&&o.geometry===item.object.geometry);
-  if(!actual)continue;
-  const boots=name.toLowerCase().includes('shoe')||name==='boots',lower=name.includes('Bottom'),kind=boots?'leather':'cloth';
-  const color=boots?cfg.boots:lower?cfg.lower:cfg.upper,micro=costumeMaterial(kind,{vertexColors:false,color});
-  const original=actual.material,m=original && !Array.isArray(original)?original.clone():micro;
-  if(m!==micro){
-   // Preserve the original authored CC0 garment atlas/normal/occlusion;
-   // kit colours and physically varying roughness complement rather than
-   // erasing stitching and pocket imagery from the actual garment assets.
-   m.color.setHex(color);m.map=m.map||micro.map;
-   if(!m.normalMap){m.normalMap=micro.normalMap;m.normalScale.copy(micro.normalScale)}
-   m.roughnessMap=micro.roughnessMap;m.roughness=1;
-   micro.dispose();
-  }
-  m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1;
-  changed.push([actual,actual.material]);materials.push(m);actual.material=m;
- }
- return ()=>{for(const [mesh,mat] of changed)mesh.material=mat;for(const m of materials)m.dispose()}
-}
-/**
- * Actual skinned fabric sleeves and leather gloves: cut from the morphed
- * body's full triangle topology, subdivided only where required. The same
- * bone indices/weights and bind matrices as the original Atelier mesh are
- * copied; these pieces bend with both male and female NPCs/players rather
- * than floating over static arms.
- */
-function articulatedWear(model,role){
- const cfg=roleMaterials[role],group=model.character,source=group.children.find(o=>o.isMesh&&o.geometry===model.body?.geometry);
- if(!source)return [];
- const g=source.geometry,p=g.attributes.position,skinIndex=g.attributes.skinIndex,skinWeight=g.attributes.skinWeight;
- if(!p)return [];const rigged=source.isSkinnedMesh&&skinIndex&&skinWeight;
- const h=model.height,allIndex=model.data?.indices||g.index?.array;
- if(!allIndex||allIndex.length<3)return [];
- const cloneNorm=g.clone();
- cloneNorm.setIndex(Array.from(allIndex));cloneNorm.computeVertexNormals();const normals=cloneNorm.attributes.normal;
- let maxX=0;for(let i=0;i<p.count;i++){if((p.getY(i)-FLOOR)/h>.47)maxX=Math.max(maxX,Math.abs(p.getX(i))/h)}
- const result=[],sleeveEnd=(cfg.rolled?.70:.86)*maxX,handStart=.835*maxX;
- const visibleTop=Object.entries(model.garments||{}).find(([name,item])=>name.endsWith('Top')&&item.object.visible)?.[1]?.object;
- const topPos=visibleTop?.geometry?.attributes?.position;
- let topReach=0;
- if(topPos)for(let i=0;i<topPos.count;i++){const y=(topPos.getY(i)-FLOOR)/h;if(y>.47&&y<.85)topReach=Math.max(topReach,Math.abs(topPos.getX(i))/h)}
- // CC0 male and classic female outfits already have genuine long sleeves.
- // Keep their woven atlas, geometry and folds intact rather than building
- // a second surface and producing clipping. Extend only short-sleeve tops.
- const doSleeve=topReach<sleeveEnd-.019, sleeveStart=Math.max(.115,topReach-.008);
- const boneNames=rigged?source.skeleton.bones.map(b=>b.name):[],bonesArm=boneNames.map(n=>/^(upper|forearm|hand)/.test(n));
- const vx=new Float32Array(p.count),vy=new Float32Array(p.count),aw=new Float32Array(p.count);
- for(let i=0;i<p.count;i++){
-  vx[i]=Math.abs(p.getX(i))/h;vy[i]=(p.getY(i)-FLOOR)/h;
-  if(rigged)for(let j=0;j<4;j++){const id=skinIndex.array[i*4+j];if(bonesArm[id])aw[i]+=skinWeight.array[i*4+j]}else aw[i]=vx[i]>.12&&vy[i]>.495&&vy[i]<.835?1:0;
- }
- for(const glove of [...(doSleeve?[false]:[]),...(cfg.gloves?[true]:[])]){
-  const pos=[],n=[],uv=[],ids=[],weights=[],indices=[],seen=new Map(),vv=new THREE.Vector3();
-  for(let i=0;i+2<allIndex.length;i+=3){
-   const t=[allIndex[i],allIndex[i+1],allIndex[i+2]],xx=(vx[t[0]]+vx[t[1]]+vx[t[2]])/3,yy=(vy[t[0]]+vy[t[1]]+vy[t[2]])/3,ww=(aw[t[0]]+aw[t[1]]+aw[t[2]])/3;
-   const ok=glove?xx>=handStart&&yy>.47&&yy<.70&&ww>.65:xx>sleeveStart&&xx<sleeveEnd&&yy>.493&&yy<.833&&ww>.22;
-   if(!ok)continue;
-   for(const src of t){
-    if(!seen.has(src)){
-     seen.set(src,pos.length/3);
-     vv.fromBufferAttribute(normals,src);
-     if(vv.lengthSq()<1e-8)vv.set(0,0,p.getZ(src)>=0?1:-1);else vv.normalize();
-     const x=p.getX(src),y=p.getY(src),z=p.getZ(src),xxn=vx[src];
-     const offset=(glove?.0028:(.0059+.0020*Math.sin(x/h*110+y/h*80))*(xxn<sleeveEnd*.86?1.28:.72))*h;
-     pos.push(x+vv.x*offset,y+vv.y*offset,z+vv.z*offset);n.push(vv.x,vv.y,vv.z);
-     uv.push((x/h+z/h*.67)*9,(y-FLOOR)/h*9);
-     if(rigged)for(let q=0;q<4;q++){ids.push(skinIndex.array[src*4+q]);weights.push(skinWeight.array[src*4+q])}
-    }
-    indices.push(seen.get(src));
-   }
-  }
-  if(!indices.length)continue;
-  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));out.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  if(rigged){out.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(ids,4));out.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4))}out.setIndex(indices);out.computeBoundingSphere();
-  const material=costumeMaterial(glove?'leather':'cloth',{vertexColors:false,color:glove?cfg.glove:cfg.sleeve});
-  const m=rigged?new THREE.SkinnedMesh(out,material):new THREE.Mesh(out,material);m.name=glove?'Atelier kit: articulated gloves':'Atelier kit: tailored articulated sleeves';
-  m.position.copy(source.position);m.rotation.copy(source.rotation);m.scale.copy(source.scale);
-  group.add(m);m.updateWorldMatrix(true,false);if(rigged){m.bind(source.skeleton,source.bindMatrix);m.bindMode=source.bindMode}m.frustumCulled=false;result.push(m);
- }
- cloneNorm.dispose();return result;
-}
+const styles=new Set(['prefect','merchant','guard','enginseer','worker']);
 export function equipNPCCostume(model,style,_rig){
- if(!model?.character||!model.height||!styles[style])return {meshes:[],dispose(){}};
- const K=kitBuilder(model);styles[style](K);
- const base=K.finish(),restore=uniforms(model,style),wear=articulatedWear(model,style);
- return {meshes:base.meshes.concat(wear),dispose(){base.dispose();restore();for(const m of wear){m.removeFromParent();m.geometry.dispose();m.material.dispose()}wear.length=0;this.meshes.length=0}}
+ if(!model?.character||!model.height||!styles.has(style))return {meshes:[],dispose(){}};
+ const K=kitBuilder(model),f=K.f;
+ if(style==='prefect'){
+   // Authored double-breasted uniform is the whole costume. The only modeled
+   // accessories are a cap, small brass chest insignia and service ribbons.
+   K.cap(0x152536,0x3c1e22,0xc0a067);
+   for(const side of [-1,1]){const xx=side*.094; K.sheet('chest','cloth',0x691e25,[[.799,xx-.012,xx+.012,.004],[.779,xx-.017,xx+.017,.004]],1,{trim:0x9c7846,trimWidth:.0013,fold:0,cols:8});}
+   const x=-.067,y=.748,z=f.surface(x,y)+.006;
+   K.badge('chest',x,y,z,.014,0xcab17a);
+   for(let i=0;i<3;i++){
+     const xx=.043+i*.011,yy=.743,zz=f.surface(xx,yy)+.005;
+     K.profile('chest','cloth',[0x6d2428,0x3a5872,0xd8c6a1][i],[[xx-.005,yy+.005],[xx+.005,yy+.005],[xx+.005,yy-.005],[xx-.005,yy-.005]],zz,.003,.001);
+   }
+ }else if(style==='guard'){
+   K.helmet(0x323d38,0x667065);
+   K.badge('chest',0,.721,f.surface(0,.721)+.006,.018,0xa69867);
+ }else if(style==='enginseer'){
+   // The full robe is a real fitted mesh; let fabric and silhouette speak.
+   const z=f.surface(0,.754)+.009;
+   K.disc('chest','metal',0x979385,0,.754,z,.020,.008);
+   K.torus('chest','metal',0x4c4942,0,.754,z+.007,.018);
+ }else if(style==='worker'){
+   K.goggles(0x594a32,0x657668,.038);
+ }else if(style==='merchant'){
+   // A narrow belt pouch against the real tunic, not another fake coat.
+   const x=f.hi.w*.86,y=.52;
+   K.pouch('pelvis',x,y,f.surface(x,y)+.015,.042,.063,.029,0x58412b);
+ }
+ return K.finish();
 }

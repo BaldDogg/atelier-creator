@@ -1,9 +1,10 @@
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {DEFAULTS,deformSource,fitAttachment,gameAppearance,bodyMaterialGroups,GARMENTS,applyOutfit} from '../../src/state.mjs';
+import {DEFAULTS,deformSource,fitAttachment,gameAppearance,bodyMaterialGroups,GARMENTS,applyOutfit,selectedGarments} from '../../src/state.mjs';
 import {avatarResources} from '../../src/world-avatar-assets.mjs';
 import {NPC_APPEARANCES} from './npc-appearance.js';
-const json=name=>JSON.parse(readFileSync(new URL('../../src/assets/'+name+'.json',import.meta.url)));
+const json=name=>{const d=JSON.parse(readFileSync(new URL('../../src/assets/'+name+'.json',import.meta.url)));return d.gzip?JSON.parse(gunzipSync(Buffer.from(d.gzip,'base64'))):d;};
 const mesh=json('female');mesh.male=json('male-morphs');
 const female=deformSource(mesh,DEFAULTS), maleState=gameAppearance({bodyType:'male',height:178,kit:'guard'}), male=deformSource(mesh,maleState);
 assert.equal(maleState.bodyType,'male');assert.equal(maleState.kit,'guard');
@@ -13,9 +14,9 @@ let count=0;for(let i=0;i<male.length;i+=3)if(Math.hypot(male[i]-female[i],male[
 assert(count>8000,'full base must differ, not face-only');
 assert.deepEqual(deformSource(mesh,DEFAULTS),female,'switching male -> female must not mutate source');
 for(const [role,preset] of Object.entries(NPC_APPEARANCES)){
- const state=gameAppearance(preset), source=deformSource(mesh,state),garments={};
- for(const slot of ['top','bottom','footwear']){
-  const name=state[slot];if(!GARMENTS[name])continue;
+ const state=gameAppearance({...preset,kit:role}), source=deformSource(mesh,state),garments={};
+ for(const name of selectedGarments(state)){
+  if(!GARMENTS[name])continue;
   const g=json(name);garments[name]=g;
   const fit=fitAttachment(g.fit,source,new Float32Array(g.fit.rows.length*3));
   assert(fit.every(Number.isFinite),role+' '+name);

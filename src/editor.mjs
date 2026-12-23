@@ -157,7 +157,7 @@ async function start() {
   }
   const loadingScene = scene;
   try {
-    if(gameMode) {const {equipNPCCostume}=await import('/assets/v08/npc-costumes.js'); loadingScene.costumeFactory=(model,kit)=>equipNPCCostume(model,kit);}
+    if(gameMode) {const {equipNPCCostume}=await import('/assets/v09/npc-costumes.js'); loadingScene.costumeFactory=(model,kit)=>equipNPCCostume(model,kit);}
     await loadingScene.load(state);
     if (loadingScene.disposed || scene !== loadingScene) return;
     ready = true;

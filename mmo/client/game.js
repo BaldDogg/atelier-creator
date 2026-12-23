@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {CharacterScene} from '/atelier/v08/src/scene.mjs';
-import {gameAppearance} from '/atelier/v08/src/state.mjs';
+import {CharacterScene} from '/atelier/v09/src/scene.mjs';
+import {gameAppearance} from '/atelier/v09/src/state.mjs';
 import {rigAvatar} from './rig.js';
 import {equipNPCCostume} from './npc-costumes.js';
 import {decorate} from './gothic.js';
@@ -9,7 +9,7 @@ import {createQuests} from './quests.js';
 import {loadProps} from './props.js';
 import {loadAquilas} from './aquila.js';
 import {createNPCs} from './npcs.js';
-const VERSION='0.8';
+const VERSION='0.9';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);

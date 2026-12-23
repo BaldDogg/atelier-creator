@@ -1,3 +1,4 @@
+import {selectedGarments} from './state.mjs';
 /** Pure helpers for the game avatar resource cache. */
 export function cachedPromise(cache,key,factory){
   if(!cache.has(key)){
@@ -11,13 +12,13 @@ export function cachedPromise(cache,key,factory){
 }
 export function avatarResources(state,hairOptions,garments,world){
   const hairNames=world
-    ? (state.head==='robot'||state.hairstyle==='none'?[]:hairOptions.filter(name=>name===state.hairstyle))
+    ? (state.head==='robot'||state.kit==='enginseer'||state.hairstyle==='none'?[]:hairOptions.filter(name=>name===state.hairstyle))
     : hairOptions;
   const garmentNames=world
-    ? Object.keys(garments).filter(name=>state[garments[name].slot]===name)
+    ? Object.keys(garments).filter(name=>selectedGarments(state).includes(name))
     : Object.keys(garments);
   const meshNames=[...hairNames,...garmentNames];
   const baseTextures=world?(state.bodyType==='male'?['suit-male','skin-male','eyes']:['suit','skin','eyes']):['suit','skin','eyes','suit-male','skin-male'];
-  const textures=[...new Set([...baseTextures,...hairNames,...garmentNames.flatMap(name=>[garments[name].texture,garments[name].normal,garments[name].ao]).filter(Boolean)])];
+  const textures=[...new Set([...baseTextures,...hairNames,...garmentNames.flatMap(name=>[garments[name].texture,garments[name].normal,garments[name].ao,garments[name].rough,garments[name].metal]).filter(Boolean)])];
   return {hairNames,garmentNames,meshNames,textures};
 }

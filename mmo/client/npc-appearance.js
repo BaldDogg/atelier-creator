@@ -45,7 +45,7 @@ export const NPC_APPEARANCES=Object.freeze({
 export function npcAppearance(style,normalize){
  if(typeof normalize!=='function')throw new Error('NPCs require the Atelier appearance validator');
  const preset=NPC_APPEARANCES[style]||NPC_APPEARANCES.worker;
- const result=normalize({...preset});
+ const result=normalize({...preset,kit:Object.hasOwn(NPC_APPEARANCES,style)?style:'worker'});
  // Clothing is mandatory for these particular NPCs, even when player clothing
  // is optional. Reject rather than rendering an unintended undressed model.
  if(result.top==='none'||result.bottom==='none'||result.footwear==='none')throw new Error('Invalid NPC wardrobe preset');

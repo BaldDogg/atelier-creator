@@ -1,11 +1,12 @@
 import {test} from 'node:test';
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {BODY_FIELDS, FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, DEFAULTS, GARMENTS, OUTFITS, HAIRSTYLES, ROBOT_OPTIONS, TATTOOS, initialState, setParameter, resetSection, applyPreset, applyFacePreset, applyOutfit, randomize, macroWeights, deformSource, fitAttachment, bodyMaterialGroups, socksCovered} from '../src/state.mjs';
 import {AppearanceHistory} from '../src/history.mjs';
 
 const assets = new URL('../src/assets/', import.meta.url);
-const read = async name => JSON.parse(await readFile(new URL(name + '.json', assets), 'utf8'));
+const read = async name => {const d=JSON.parse(await readFile(new URL(name + '.json', assets), 'utf8'));return d.gzip?JSON.parse(gunzipSync(Buffer.from(d.gzip,'base64'))):d;};
 const data = await read('female');
 const base = deformSource(data, initialState());
 const garments = Object.fromEntries(await Promise.all(Object.keys(GARMENTS).map(async name => [name, await read(name)])));
@@ -125,7 +126,7 @@ for (const [name, garment] of Object.entries(garments)) {
     assert.equal(garment.uv.length, garment.refs.length * 2);
     assert.ok(garment.fit.rows.length > Math.max(...garment.refs));
     assert.ok(garment.indices.every(i => i >= 0 && i < garment.refs.length));
-    assert.ok(garment.bodyMask.length > 0);
+    if(GARMENTS[name].slot!=='kit')assert.ok(garment.bodyMask.length > 0);
     assert.ok(garment.bodyMask.every(i => Number.isInteger(i) && i >= 0 && i < data.vertices.length));
     for (const field of BODY_FIELDS.filter(f => f.key !== 'height')) {
       for (const value of [-100, 100]) {
