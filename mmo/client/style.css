@@ -5,3 +5,5 @@
 #appearanceStatus{font-size:12px;margin:0 0 5px!important}
 #join form{max-height:calc(100dvh - 28px);overflow:auto}
 fieldset[hidden]{display:none}
+
+#poseStatus{color:#d5b372;font-size:12px;letter-spacing:1px}#view canvas{cursor:grab}#view canvas:active{cursor:grabbing}.touch button[data-action]{width:auto;padding:6px 12px;font-size:12px}

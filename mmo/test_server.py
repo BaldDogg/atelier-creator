@@ -1,6 +1,6 @@
 import asyncio, json, unittest, time, math
 from aiohttp.test_utils import TestServer, TestClient
-from server import create_app, clear, step
+from server import create_app, clear, step, SPEED, RUN_SPEED
 
 async def until(sock,predicate):
     end=time.monotonic()+3
@@ -30,6 +30,15 @@ class Checks(unittest.IsolatedAsyncioTestCase):
             moved=next(p for p in state['players'] if p['id']==bi)
             self.assertLess(moved['x'],2);self.assertEqual(moved['z'],initial['z'])
             await b.send_json({'type':'move','dx':0,'dz':0})
+            await b.send_json({'type':'action','action':'jump'})
+            jumped=await until(a,lambda d:d['type']=='state' and any(v['id']==bi and v['pose']=='jump' and v['y']>0 for v in d['players']))
+            self.assertTrue(any(v['id']==bi and v['y']>0 for v in jumped['players']))
+            await until(a,lambda d:d['type']=='state' and any(v['id']==bi and v['pose']=='idle' and v['y']==0 for v in d['players']))
+            await b.send_json({'type':'action','action':'kneel'})
+            await until(a,lambda d:d['type']=='state' and any(v['id']==bi and v['pose']=='kneel' for v in d['players']))
+            await b.send_json({'type':'action','action':'kneel'})
+            await until(a,lambda d:d['type']=='state' and any(v['id']==bi and v['pose']=='idle' for v in d['players']))
+
             await a.send_json({'type':'chat','text':'Проверка связи'})
             self.assertEqual((await until(b,lambda d:d['type']=='chat'))['text'],'Проверка связи')
             await b.close(); await until(a,lambda d:d['type']=='state' and len(d['players'])==1)
@@ -43,5 +52,6 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         for _ in range(10): step(p,.05)
         self.assertLessEqual(p['x'],42.55)
         p={'x':0,'z':8,'move':(1,1),'yaw':0}
-        step(p,.05);self.assertAlmostEqual(math.hypot(p['x'],p['z']-8),.25)
+        step(p,.05);self.assertAlmostEqual(math.hypot(p['x'],p['z']-8),SPEED*.05)
+        p={'x':0,'z':8,'move':(0,-1),'yaw':0,'running':True};step(p,.05);self.assertAlmostEqual(8-p['z'],RUN_SPEED*.05)
 if __name__=='__main__': unittest.main()
