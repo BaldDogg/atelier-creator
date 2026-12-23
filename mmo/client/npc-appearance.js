@@ -2,11 +2,11 @@
  *  game's ordinary gameAppearance validator produces each full state. */
 export const NPC_APPEARANCES=Object.freeze({
  prefect:Object.freeze({
-   head:'human',height:181,weight:8,muscle:26,shoulders:28,chest:-30,waist:-7,hips:-27,
+   bodyType:'male',head:'human',height:181,weight:8,muscle:26,shoulders:28,chest:-30,waist:-7,hips:-27,
    headWidth:24,headHeight:12,jaw:30,chin:24,cheeks:28,cheekHollow:30,
    noseLength:30,noseBridge:29,eyeSize:-17,eyeTilt:-14,browHeight:-22,lips:-28,smile:-28,
    skin:'#eed7c1',eyes:'#b4b8b1',hair:'#ede8dc',hairstyle:'short01',
-   top:'classicTop',bottom:'casualBottom',footwear:'boots',
+   top:'maleFormalTop',bottom:'maleFormalBottom',footwear:'boots',
    topColor:'#657075',bottomColor:'#657075',footwearColor:'#657075'
  }),
  merchant:Object.freeze({
@@ -18,27 +18,27 @@ export const NPC_APPEARANCES=Object.freeze({
    topColor:'#ae696b',bottomColor:'#82977a',footwearColor:'#657075'
  }),
  guard:Object.freeze({
-   head:'human',height:183,weight:12,muscle:30,shoulders:30,chest:-30,waist:-14,hips:-22,
+   bodyType:'male',head:'human',height:183,weight:12,muscle:30,shoulders:30,chest:-30,waist:-14,hips:-22,
    headWidth:18,headHeight:10,jaw:30,chin:30,cheeks:17,noseWidth:24,noseDepth:9,
    eyeSize:-15,eyeDistance:-10,browHeight:-27,lips:-24,smile:-22,
    skin:'#997354',eyes:'#9c7551',hair:'#363331',hairstyle:'short01',
    tattoo:'stripes',tattooPlace:'face',tattooSize:65,tattooOpacity:72,tattooColor:'#17201e',
-   top:'suit',bottom:'casualBottom',footwear:'boots',
+   top:'maleCoatTop',bottom:'maleCoatBottom',footwear:'boots',
    topColor:'#657075',bottomColor:'#82977a',footwearColor:'#657075'
  }),
  enginseer:Object.freeze({
-   head:'robot',height:176,weight:-27,muscle:-9,shoulders:13,chest:-30,waist:-23,hips:-23,
+   bodyType:'male',head:'robot',height:176,weight:-27,muscle:-9,shoulders:13,chest:-30,waist:-23,hips:-23,
    skin:'#ba9b77',hairstyle:'none',robotShape:'angular',robotEyes:'round',robotEars:'rings',
    robotMouth:'grille',metal:'#323e42',glow:'#ff7d6e',metalType:'brushed',
-   top:'casualTop',bottom:'casualBottom',footwear:'boots',
+   top:'maleCoatTop',bottom:'maleCoatBottom',footwear:'boots',
    topColor:'#ae696b',bottomColor:'#657075',footwearColor:'#657075'
  }),
  worker:Object.freeze({
-   head:'human',height:169,weight:20,muscle:30,shoulders:26,chest:-27,waist:13,hips:-15,
+   bodyType:'male',head:'human',height:169,weight:20,muscle:30,shoulders:26,chest:-27,waist:13,hips:-15,
    headWidth:-11,headHeight:-14,jaw:22,chinProjection:8,cheekHollow:30,foreheadSlope:-21,
    noseLength:-11,noseWidth:26,noseTip:-13,eyeSize:-12,eyeHeight:-10,browTilt:-15,lips:-10,smile:-12,
    skin:'#64432f',eyes:'#9c7551',hair:'#363331',hairstyle:'short01',
-   top:'casualTop',bottom:'casualBottom',footwear:'boots',
+   top:'maleCoatTop',bottom:'maleCoatBottom',footwear:'boots',
    topColor:'#82977a',bottomColor:'#657075',footwearColor:'#657075'
  })
 });

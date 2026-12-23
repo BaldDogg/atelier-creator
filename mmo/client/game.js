@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import {CharacterScene} from '/atelier/v07b/src/scene.mjs';
-import {gameAppearance} from '/atelier/v07b/src/state.mjs';
+import {CharacterScene} from '/atelier/v08/src/scene.mjs';
+import {gameAppearance} from '/atelier/v08/src/state.mjs';
 import {rigAvatar} from './rig.js';
+import {equipNPCCostume} from './npc-costumes.js';
 import {decorate} from './gothic.js';
 import {makeBubble, disposeBubble, bubbleOpacity} from './chat-bubble.js';
 import {createQuests} from './quests.js';
 import {loadProps} from './props.js';
 import {loadAquilas} from './aquila.js';
 import {createNPCs} from './npcs.js';
-const VERSION='0.7';
+const VERSION='0.8';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);
@@ -73,15 +74,11 @@ function label(text){
 }
 const palette={amber:0xb68b49,crimson:0x913439,steel:0x607a8d,jade:0x477970};
 function createAvatar(p){
- const group=new THREE.Group(),body=new THREE.Group(), armor=mat(palette[p.color]??palette.amber);group.add(body);
- box(body,armor,0,1.2,0,.62,.65,.36);box(body,dark,0,.77,0,.49,.21,.33);
- box(body,trim,0,1.52,0,.34,.13,.33);box(body,armor,0,1.79,0,.43,.46,.39);
- box(body,teal,0,1.83,.205,.28,.09,.04);box(body,dark,0,1.21,-.28,.45,.56,.2);
+ const group=new THREE.Group(),body=new THREE.Group();group.add(body);
+ // A neutral loading marker, never a fake low-poly player model.
+ const marker=new THREE.Mesh(new THREE.RingGeometry(.27,.34,40),new THREE.MeshBasicMaterial({color:0xc9ac73,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+ marker.rotation.x=-Math.PI/2;marker.position.y=.065;body.add(marker);
  const limbs=[];
- for(let s of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(s*.43,1.44,0);arm.add(new THREE.Mesh(boxGeo,armor));arm.children[0].scale.set(.28,.29,.45);box(arm,dark,0,-.39,0,.20,.63,.24);body.add(arm);
-  const leg=new THREE.Group();leg.position.set(s*.17,.76,0);box(leg,armor,0,-.29,0,.24,.56,.28);box(leg,dark,0,-.64,.055,.27,.25,.42);body.add(leg);limbs.push({arm,leg});
- }
  const name=label(p.name);group.add(name);group.position.set(p.x,0,p.z);scene.add(group);
  const shadow=new THREE.Mesh(shadowGeo,new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(p.x,.052,p.z);scene.add(shadow);
  const a={shadow,group,body,limbs,x:p.x,z:p.z,y:p.y||0,pose:p.pose||'idle',yaw:p.yaw,phase:0,model:null,atelier:null,rig:null,label:name,bubble:null,removed:false};
@@ -90,11 +87,12 @@ function createAvatar(p){
  model.character.visible=false;
  model.load(gameAppearance(p.appearance)).then(()=>{
    if(a.removed){model.dispose();return;}
-   a.rig=rigAvatar(model);model.character.visible=true;body.visible=false;a.atelier=bodyPivot;a.label.position.y=model.height+.3;
- }).catch(error=>{console.warn('Atelier avatar load',error.message);model.dispose();body.visible=true;if(!a.removed)addMessage('Система','Модель '+p.name+' не загрузилась; временный аватар.');});
+   a.rig=rigAvatar(model);if(model.currentState.kit!=='none')a.costume=equipNPCCostume(model,model.currentState.kit,a.rig);model.character.visible=true;body.visible=false;a.atelier=bodyPivot;a.label.position.y=model.height+.3;
+   $('view').dataset.playerModels=String([...avatars.values()].filter(v=>v.atelier).length);
+ }).catch(error=>{console.warn('Atelier avatar load',error.message);model.dispose();body.visible=true;if(!a.removed)addMessage('Система','Модель '+p.name+' не загрузилась.');});
  return a;
 }
-function release(a){if(a.bubble)disposeBubble(a.bubble);a.bubble=null;a.removed=true;a.rig?.dispose();a.model?.dispose();scene.remove(a.group);scene.remove(a.shadow);a.shadow.material.dispose();a.group.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});}
+function release(a){if(a.bubble)disposeBubble(a.bubble);a.bubble=null;a.removed=true;a.costume?.dispose();a.rig?.dispose();a.model?.dispose();a.body.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(a.group);scene.remove(a.shadow);a.shadow.material.dispose();a.group.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose();}});}
 const avatars=new Map(),pendingSpeech=new Map();let me=null, ws=null, connected=false, camAngle=Math.PI,camPitch=.09,camDistance=7.1, ready=false;
 const keys=new Set();const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
 const focusText=()=>['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
@@ -158,7 +156,7 @@ function frame(t){
  // Pause the expensive scene while the login overlay is open. If a browser
  // struggles with the 3D view, lower only render resolution, not the HUD.
  if(!connected&&!needsRender)return;
- if(connected){samples++;if(elapsed>.060)slow++;if(samples>=50){if(slow>30&&resolution>.60){resolution=Math.max(.60,resolution-.15);renderer.setPixelRatio(resolution)}samples=slow=0}}
+ if(connected){samples++;if(elapsed>.060)slow++;if(samples>=12){if(slow>7&&resolution>.50){resolution=Math.max(.50,resolution-.15);renderer.setPixelRatio(resolution)}samples=slow=0}}
  environment.update(dt,avatars.get(me)?.group.position);needsRender=false;
  if(connected){if(keys.has('KeyQ'))camAngle+=dt*1.7;if(keys.has('KeyE'))camAngle-=dt*1.7;}
  for(const a of avatars.values()){
@@ -190,6 +188,7 @@ function frame(t){
   const dest=target.clone().addScaledVector(desired,frac);
   camera.position.lerp(dest,1-Math.exp(-dt*10));camera.lookAt(target);
   $('location').textContent='СЕКТОР 007  │  '+district(p);
+  $('view').dataset.playerModels=String([...avatars.values()].filter(v=>v.atelier).length);
   $('poseStatus').textContent={idle:'СТОИТ',walk:'ШАГ',run:'БЕГ',jump:'ПРЫЖОК',kneel:'НА КОЛЕНЕ'}[a.pose]||'СТОИТ';
  }
  renderer.render(scene,camera);

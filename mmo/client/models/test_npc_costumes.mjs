@@ -22,7 +22,7 @@ for(const style of ['prefect','merchant','guard','enginseer','worker']){
  const garments=Object.fromEntries(Object.entries(fixture?.garments||{}).map(([name,p])=>[name,{object:makeMesh(p)}]));
  const model={height:h,character:new THREE.Group(),body:makeMesh(body),headFrame:frame,garments};
  model.character.position.y=-.065;
- for(const [name,y] of [['pelvis',.51],['chest',.68],['upper-1',.79],['upper1',.79],['shin-1',.27],['shin1',.27]]){
+ for(const [name,y] of [['pelvis',.51],['chest',.68],['upper-1',.79],['upper1',.79],['shin-1',.27],['shin1',.27],['forearm-1',.63],['forearm1',.63]]){
   const bone=new THREE.Bone();bone.name=name;bone.position.y=y*h;model.character.add(bone);
  }
  model.character.add(model.body);
@@ -43,7 +43,7 @@ for(const style of ['prefect','merchant','guard','enginseer','worker']){
   }
  }
  assert.ok(minY>=-.025&&maxY<2.10,style+' y '+minY+' '+maxY);
- assert.ok(tris<20000,style+' triangles '+tris);
+ assert.ok(tris<30000,style+' triangles '+tris);
  counts[style]={draws:meshes.length,tris,minY:+minY.toFixed(3),maxY:+maxY.toFixed(3)};
  kit.dispose();assert.equal(kit.meshes.length,0);
 }

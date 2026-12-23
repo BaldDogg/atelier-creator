@@ -172,8 +172,9 @@ export class CharacterScene {
     this.loadedTextures = [];
     // Shared world textures are immutable and stay alive for the lifetime of
     // the common renderer. Editor-owned textures are disposed individually.
+    const loadMale = !this.worldAvatar || state.bodyType==='male';
     const results = await Promise.allSettled([
-      json('female'), ...meshNames.map(json),
+      json('female'), loadMale ? json('male-morphs') : Promise.resolve(null), ...meshNames.map(json),
       ...textures.map(async name => {
         if (this.worldAvatar) return sharedTexture(this.renderer, name, loader);
         const t = await loader.loadAsync(assetUrl(name + '.webp'));
@@ -188,18 +189,18 @@ export class CharacterScene {
     if (failure) throw failure.reason;
     if (this.disposed) return;
     const values = results.map(r => r.value);
-    this.data = values[0];
-    const meshData = Object.fromEntries(meshNames.map((name, i) => [name, values[i + 1]]));
+    this.data = {...values[0],male:values[1]};
+    const meshData = Object.fromEntries(meshNames.map((name, i) => [name, values[i + 2]]));
     this.hairData = Object.fromEntries(hairNames.map(name => [name, meshData[name]]));
     this.garmentData = Object.fromEntries(garmentNames.map(name => [name, meshData[name]]));
-    this.textures = Object.fromEntries(textures.map((name, i) => [name, values[1 + meshNames.length + i]]));
+    this.textures = Object.fromEntries(textures.map((name, i) => [name, values[2 + meshNames.length + i]]));
     this.source = new Float32Array(this.data.vertices.length * 3);
     this.tattooCanvas = document.createElement('canvas');
     this.tattooCanvas.width = this.tattooCanvas.height = this.worldAvatar && state.tattoo === 'none' ? 8 : 2048;
     this.tattooTexture = new THREE.CanvasTexture(this.tattooCanvas);
     this.loadedTextures.push(this.tattooTexture);
     this.tattooUniforms = {tattooMap: {value: this.tattooTexture}, tattooInk: {value: new THREE.Color(state.tattooColor)}, tattooStrength: {value: 0}};
-    this.skinMaterial = new THREE.MeshStandardMaterial({map: this.textures.skin, roughness: .57, metalness: 0, envMapIntensity: .48});
+    this.skinMaterial = new THREE.MeshStandardMaterial({map: this.textures[state.bodyType==='male'?'skin-male':'skin'], roughness: .57, metalness: 0, envMapIntensity: .48});
     this.skinMaterial.onBeforeCompile = shader => installTattooShader(shader, this.tattooUniforms);
     this.skinTint = {value: new THREE.Color(state.skin)};
     this.suitTints = {top: {value: new THREE.Color(state.topColor)}, bottom: {value: new THREE.Color(state.bottomColor)}};
@@ -210,7 +211,7 @@ export class CharacterScene {
         1 - THREE.MathUtils.smoothstep(y, -7.85, -7.45));
     }), 1));
     this.body = mesh(bodyGeometry, [this.skinMaterial, this.makeSuitMaterial('top'), this.makeSuitMaterial('bottom')], this.character);
-    this.body.name = 'MakeHuman adult female';
+    this.body.name = 'MakeHuman adult avatar';
     this.body.frustumCulled = false;
     this.eyeTint = {value: new THREE.Color(state.eyes)};
     // The atlas also contains a transparent corneal shell. Discard it here;
@@ -241,7 +242,7 @@ export class CharacterScene {
       const garment = GARMENTS[name];
       const data = this.garmentData[name];
       const material = new THREE.MeshStandardMaterial({map: this.textures[garment.texture],
-        normalMap: garment.normal ? this.textures[garment.normal] : null,
+        normalMap: garment.normal ? this.textures[garment.normal] : null, aoMap: garment.ao ? this.textures[garment.ao] : null, aoMapIntensity:.85,
         normalScale: new THREE.Vector2(.55, .55), roughness: .85, metalness: .02,
         side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
       const object = mesh(geometry(data), material, this.character);
@@ -259,7 +260,7 @@ export class CharacterScene {
   }
 
   makeSuitMaterial(slot) {
-    const material = new THREE.MeshStandardMaterial({map: this.textures.suit, roughness: .55, metalness: .25, envMapIntensity: .65});
+    const material = new THREE.MeshStandardMaterial({map: this.textures.suit ?? this.textures['suit-male'], roughness: .55, metalness: .25, envMapIntensity: .65});
     material.onBeforeCompile = shader => {
       shader.uniforms.skinTint = this.skinTint;
       shader.uniforms.clothTint = this.suitTints[slot];
@@ -379,10 +380,13 @@ export class CharacterScene {
   schedule(state) { this.pendingState = {...state}; }
 
   apply(state) {
+    this.costumePreview?.dispose(); this.costumePreview=null;
     this.pendingState = null;
     this.currentState = {...state};
     const robot = state.head === 'robot';
     deformSource(this.data, state, this.source);
+    this.skinMaterial.map=this.textures[state.bodyType==='male'?'skin-male':'skin'];
+    for (const material of this.body.material.slice(1)) material.map=this.textures[state.bodyType==='male'?'suit-male':'suit'];
     this.floor = Infinity;
     let top = -Infinity;
     for (const id of this.data.refs) {
@@ -476,6 +480,7 @@ export class CharacterScene {
       this.robotGlow.emissive.set(state.glow);
     }
     if (this.worldAvatar) return;
+    if(this.costumeFactory && state.kit!=='none') this.costumePreview=this.costumeFactory(this,state.kit);
     const light = LIGHTS[state.light];
     this.keyLight.color.set(light.key);
     this.keyLight.intensity = light.intensity;
@@ -586,6 +591,7 @@ export class CharacterScene {
   }
 
   dispose() {
+    this.costumePreview?.dispose(); this.costumePreview=null;
     if (this.disposed) return;
     this.disposed = true;
     if (this.worldAvatar) {

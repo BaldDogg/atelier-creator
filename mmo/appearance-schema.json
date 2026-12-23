@@ -48,6 +48,8 @@
     "deformationStrength": 4,
     "tattooSize": 100,
     "tattooOpacity": 85,
+    "bodyType": "female",
+    "kit": "none",
     "deformationMode": "natural",
     "robotShape": "oval",
     "robotEyes": "slits",
@@ -272,6 +274,9 @@
       "casualTop",
       "sportTop",
       "classicTop",
+      "maleCasualTop",
+      "maleCoatTop",
+      "maleFormalTop",
       "none"
     ],
     "bottom": [
@@ -279,6 +284,9 @@
       "casualBottom",
       "sportBottom",
       "classicBottom",
+      "maleCasualBottom",
+      "maleCoatBottom",
+      "maleFormalBottom",
       "none"
     ],
     "footwear": [
@@ -375,6 +383,18 @@
       "#83b4ff",
       "#d7a0ff",
       "#ff7d6e"
+    ],
+    "bodyType": [
+      "female",
+      "male"
+    ],
+    "kit": [
+      "none",
+      "prefect",
+      "merchant",
+      "guard",
+      "enginseer",
+      "worker"
     ],
     "deformationMode": [
       "natural",

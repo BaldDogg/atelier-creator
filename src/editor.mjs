@@ -1,5 +1,5 @@
 import {CharacterScene} from './scene.mjs';
-import {gameAppearance, BODY_FIELDS, FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, ALL_FIELDS, DEFORMATION_FIELD, TATTOO_FIELDS, TATTOOS, TATTOO_PLACES, HAIRSTYLES, ROBOT_OPTIONS, COLORS, DEFAULTS, WARDROBE, OUTFITS, initialState, setParameter, resetSection, applyPreset, applyFacePreset, applyOutfit, randomize} from './state.mjs';
+import {gameAppearance, BODY_FIELDS, FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, ALL_FIELDS, DEFORMATION_FIELD, TATTOO_FIELDS, TATTOOS, TATTOO_PLACES, HAIRSTYLES, ROBOT_OPTIONS, COLORS, DEFAULTS, WARDROBE, OUTFITS, BODY_TYPES, KITS, initialState, setParameter, resetSection, applyPreset, applyFacePreset, applyOutfit, randomize} from './state.mjs';
 import {assetUrl} from './assets.mjs';
 import {AppearanceHistory} from './history.mjs';
 
@@ -52,7 +52,8 @@ function renderWardrobe() {
   const colorLabels = {top: 'Цвет верха', bottom: 'Цвет низа', footwear: 'Цвет обуви'};
   $('panel-wardrobe').innerHTML = title('ГОТОВЫЕ КОМПЛЕКТЫ')
     + '<div class="atelier__choice-grid" role="group" aria-label="Готовые комплекты">'
-    + Object.entries(OUTFITS).map(([key, outfit]) => `<button type="button" class="atelier__choice" data-outfit="${key}" aria-pressed="${Object.keys(WARDROBE).every(slot => outfit[slot] === state[slot])}">${outfit.label}</button>`).join('') + '</div>'
+    + Object.entries(OUTFITS).map(([key, outfit]) => `<button type="button" class="atelier__choice" data-outfit="${key}" aria-pressed="${state.kit === 'none' && Object.keys(WARDROBE).every(slot => outfit[slot] === state[slot])}">${outfit.label}</button>`).join('') + '</div>'
+    + (gameMode ? title('СНАРЯЖЕНИЕ УЛЬЯ') + choices('kit','Комплект',KITS) : '')
     + Object.entries(WARDROBE).map(([key, slot]) => title(slot.label.toUpperCase()) + choices(key, slot.label, slot.items)
       + (state[key] !== 'none' ? palette(slot.color, colorLabels[key]) : '')).join('');
   for (const button of $('panel-wardrobe').querySelectorAll('button')) button.disabled = !ready || exporting;
@@ -60,7 +61,7 @@ function renderWardrobe() {
 function renderPanels() {
   $('deformation-controls').innerHTML = choices('deformationMode', 'Диапазон пластики', [['natural', 'Естественный'], ['extreme', 'Гротеск']])
     + (state.deformationMode === 'extreme' ? range(DEFORMATION_FIELD) + '<p class="atelier__deformation-note">Свободная пластика лица и тела. В крайних значениях формы могут пересекаться.</p>' : '');
-  $('panel-body').innerHTML = title('СИЛУЭТ') + BODY_FIELDS.slice(0, 3).map(range).join('')
+  $('panel-body').innerHTML = title('СИЛУЭТ') + choices('bodyType','Тип тела',BODY_TYPES) + BODY_FIELDS.slice(0, 3).map(range).join('')
     + title('ПРОПОРЦИИ') + BODY_FIELDS.slice(3).map(range).join('');
   $('panel-face').innerHTML = state.head === 'robot' ? robotControls()
     : (state.deformationMode === 'extreme' ? title('ГРОТЕСКНЫЕ ОБРАЗЫ')
@@ -156,6 +157,7 @@ async function start() {
   }
   const loadingScene = scene;
   try {
+    if(gameMode) {const {equipNPCCostume}=await import('/assets/v08/npc-costumes.js'); loadingScene.costumeFactory=(model,kit)=>equipNPCCostume(model,kit);}
     await loadingScene.load(state);
     if (loadingScene.disposed || scene !== loadingScene) return;
     ready = true;
@@ -205,6 +207,15 @@ document.querySelector('.atelier__settings').addEventListener('click', event => 
   if (!control) return;
   const {parameter, value} = control.dataset;
   if (!setParameter(state, parameter, value)) return;
+  if(parameter==='bodyType'){
+    if(value==='male'){if(state.height===168)state.height=178;if(state.hairstyle==='ponytail01') state.hairstyle='short01';}
+    else if(state.height===178)state.height=168;
+    renderPanels();changed();status(value==='male'?'Мужская анатомия MakeHuman':'Женская анатомия MakeHuman');return;
+  }
+  if(parameter==='kit'){
+    if(value!=='none'){state.top=state.bodyType==='male'?'maleCoatTop':'casualTop';state.bottom=state.bodyType==='male'?'maleCoatBottom':'casualBottom';state.footwear='boots';}
+    renderWardrobe();changed();status('Снаряжение изменено');return;
+  }
   if (parameter === 'deformationMode') {
     renderPanels();
     $('deformation-controls').querySelector(`[data-value="${value}"]`).focus({preventScroll: true});
@@ -214,6 +225,7 @@ document.querySelector('.atelier__settings').addEventListener('click', event => 
   }
   for (const choice of $('panels').querySelectorAll(`[data-parameter="${parameter}"]`)) choice.setAttribute('aria-pressed', String(choice.dataset.value === value));
   if (Object.hasOwn(WARDROBE, parameter)) {
+    state.kit='none';
     renderWardrobe();
     $('panel-wardrobe').querySelector(`[data-parameter="${parameter}"][data-value="${value}"]`).focus({preventScroll: true});
   }

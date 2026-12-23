@@ -89,7 +89,7 @@ export const COLORS = {
 };
 export const DEFAULTS = Object.freeze({
   ...Object.fromEntries([...ALL_FIELDS, ...TATTOO_FIELDS].map(f => [f.key, f.initial ?? 0])),
-  deformationMode: 'natural',
+  bodyType: 'female', kit: 'none', deformationMode: 'natural',
   robotShape: 'oval', robotEyes: 'slits', robotEars: 'rings', robotMouth: 'vents',
   tattoo: 'none', tattooPlace: 'face', tattooColor: '#17201e',
   head: 'human', skin: '#fff5eb', eyes: '#88ad7d', hair: '#96724e', hairstyle: 'ponytail01',
@@ -97,11 +97,19 @@ export const DEFAULTS = Object.freeze({
   top: 'suit', bottom: 'suit', footwear: 'none', topColor: '#ffffff', bottomColor: '#ffffff', footwearColor: '#ffffff',
 });
 export const WARDROBE = {
-  top: {label: 'Верх', color: 'topColor', items: [['suit', 'Боди-костюм'], ['casualTop', 'Футболка'], ['sportTop', 'Спортивный топ'], ['classicTop', 'Блузка'], ['none', 'Без верха']]},
-  bottom: {label: 'Низ', color: 'bottomColor', items: [['suit', 'Легинсы костюма'], ['casualBottom', 'Джинсы'], ['sportBottom', 'Спортивные брюки'], ['classicBottom', 'Юбка'], ['none', 'Без низа']]},
+  top: {label: 'Верх', color: 'topColor', items: [['suit', 'Боди-костюм'], ['casualTop', 'Футболка'], ['sportTop', 'Спортивный топ'], ['classicTop', 'Блузка'], ['maleCasualTop', 'Футболка II'], ['maleCoatTop', 'Куртка'], ['maleFormalTop', 'Пиджак'], ['none', 'Без верха']]},
+  bottom: {label: 'Низ', color: 'bottomColor', items: [['suit', 'Легинсы костюма'], ['casualBottom', 'Джинсы'], ['sportBottom', 'Спортивные брюки'], ['classicBottom', 'Юбка'], ['maleCasualBottom', 'Джинсы II'], ['maleCoatBottom', 'Рабочие джинсы'], ['maleFormalBottom', 'Костюмные брюки'], ['none', 'Без низа']]},
   footwear: {label: 'Обувь', color: 'footwearColor', items: [['none', 'Без обуви'], ['leatherShoes', 'Туфли'], ['boots', 'Ботинки']]},
 };
+export const BODY_TYPES = [['female', 'Женское'], ['male', 'Мужское']];
+export const KITS = [['none','Без снаряжения'],['prefect','Префект'],['merchant','Торговец'],['guard','Страж'],['enginseer','Техноадепт'],['worker','Рабочий']];
 export const GARMENTS = {
+  maleCasualTop: {slot:'top', texture:'maleCasual', normal:'maleCasual-normal', ao:'maleCasual-ao'},
+  maleCasualBottom: {slot:'bottom', texture:'maleCasual', normal:'maleCasual-normal', ao:'maleCasual-ao', coversSocks:true},
+  maleCoatTop: {slot:'top', texture:'maleCoat', normal:'maleCoat-normal', ao:'maleCoat-ao'},
+  maleCoatBottom: {slot:'bottom', texture:'maleCoat', normal:'maleCoat-normal', ao:'maleCoat-ao', coversSocks:true},
+  maleFormalTop: {slot:'top', texture:'maleFormal'},
+  maleFormalBottom: {slot:'bottom', texture:'maleFormal', coversSocks:true},
   casualTop: {slot: 'top', texture: 'casual', normal: 'casual-normal'},
   casualBottom: {slot: 'bottom', texture: 'casual', normal: 'casual-normal', coversSocks: true},
   sportTop: {slot: 'top', texture: 'sport', normal: 'sport-normal'},
@@ -116,11 +124,15 @@ export const OUTFITS = {
   casual: {label: 'Повседневный', top: 'casualTop', bottom: 'casualBottom', footwear: 'boots'},
   sport: {label: 'Спортивный', top: 'sportTop', bottom: 'sportBottom', footwear: 'boots'},
   classic: {label: 'Классический', top: 'classicTop', bottom: 'classicBottom', footwear: 'leatherShoes'},
+  maleCasual: {label:'Футболка и джинсы', top:'maleCasualTop',bottom:'maleCasualBottom',footwear:'boots'},
+  maleCoat: {label:'Куртка и джинсы', top:'maleCoatTop',bottom:'maleCoatBottom',footwear:'boots'},
+  maleFormal: {label:'Строгий костюм', top:'maleFormalTop',bottom:'maleFormalBottom',footwear:'leatherShoes'},
   nude: {label: 'Без одежды', top: 'none', bottom: 'none', footwear: 'none'},
 };
 export function applyOutfit(state, name) {
   if (!Object.hasOwn(OUTFITS, name)) return false;
   for (const slot of Object.keys(WARDROBE)) state[slot] = OUTFITS[name][slot];
+  state.kit = 'none';
   return true;
 }
 export function selectedGarments(state) {
@@ -164,6 +176,7 @@ export function setParameter(state, key, value) {
     return true;
   }
   const options = {
+    bodyType: BODY_TYPES.map(([key])=>key), kit: KITS.map(([key])=>key),
     deformationMode: ['natural', 'extreme'],
     ...Object.fromEntries(Object.entries(WARDROBE).map(([key, slot]) => [key, slot.items.map(([value]) => value)])),
     ...Object.fromEntries(Object.entries(ROBOT_OPTIONS).map(([key, option]) => [key, option.items.map(([value]) => value)])),
@@ -182,7 +195,7 @@ export function resetSection(state, section) {
   const keys = section === 'body' ? BODY_FIELDS.map(f => f.key)
     : section === 'face' ? (state.head === 'robot' ? ['metal', 'glow', 'metalType', ...Object.keys(ROBOT_OPTIONS)] : FACE_FIELDS.map(f => f.key))
     : section === 'tattoo' ? ['tattoo', 'tattooPlace', 'tattooColor', ...TATTOO_FIELDS.map(f => f.key)]
-    : section === 'wardrobe' ? ['top', 'bottom', 'footwear', 'topColor', 'bottomColor', 'footwearColor']
+    : section === 'wardrobe' ? ['kit','top', 'bottom', 'footwear', 'topColor', 'bottomColor', 'footwearColor']
     : ['skin', 'eyes', 'hair', 'hairstyle', 'metal', 'glow', 'metalType'];
   for (const key of keys) state[key] = DEFAULTS[key];
 }
@@ -220,20 +233,24 @@ export function addSparse(vertices, deltas, weight) {
 }
 export function deformSource(data, state, destination = new Float32Array(data.vertices.length * 3)) {
   for (let i = 0; i < data.vertices.length; i++) destination.set(data.vertices[i], i * 3);
+  const male = state.bodyType === 'male';
+  if (male && !data.male) throw new Error('Missing adult male morphology');
+  if (male) addSparse(destination,data.male.baseDelta,1);
+  const macroTargets = male ? data.male.macroTargets : data.macroTargets;
   const names = ['min', 'average', 'max'];
   const muscle = sliderWeight(BODY_FIELDS.find(f => f.key === 'muscle'), state);
   const weight = sliderWeight(BODY_FIELDS.find(f => f.key === 'weight'), state);
   const muscles = macroWeights(muscle);
   const weights = macroWeights(weight);
   names.forEach((m, i) => names.forEach((w, j) => {
-    addSparse(destination, data.macroTargets[`${m}muscle-${w}weight`], muscles[i] * weights[j]);
+    addSparse(destination, macroTargets[`${m}muscle-${w}weight`], muscles[i] * weights[j]);
   }));
   // Beyond the authored grid, extrapolate each axis linearly. This avoids
   // multiplying negative interpolation weights into explosive cross terms.
-  if (Math.abs(muscle) > 1) addSparse(destination, data.macroTargets[`${muscle < 0 ? 'min' : 'max'}muscle-averageweight`], Math.abs(muscle) - 1);
-  if (Math.abs(weight) > 1) addSparse(destination, data.macroTargets[`averagemuscle-${weight < 0 ? 'min' : 'max'}weight`], Math.abs(weight) - 1);
+  if (Math.abs(muscle) > 1) addSparse(destination, macroTargets[`${muscle < 0 ? 'min' : 'max'}muscle-averageweight`], Math.abs(muscle) - 1);
+  if (Math.abs(weight) > 1) addSparse(destination, macroTargets[`averagemuscle-${weight < 0 ? 'min' : 'max'}weight`], Math.abs(weight) - 1);
   for (const f of [...BODY_FIELDS, ...(state.head === 'human' ? FACE_FIELDS : [])]) {
-    const targets = data.targets[f.key];
+    const targets = male && f.key === 'chest' ? data.male.chestTargets : data.targets[f.key];
     if (!targets) continue;
     const weight = sliderWeight(f, state);
     addSparse(destination, targets[weight < 0 ? 0 : 1], Math.abs(weight));

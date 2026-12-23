@@ -150,16 +150,22 @@ export function decorate(scene,world,box,mat,mats,customProps=false,{customAquil
   const curve=new THREE.CatmullRomCurve3(pts),g=new THREE.TubeGeometry(curve,22,.045,5,false);scene.add(new THREE.Mesh(g,black));
  }
  // A monumental gothic checkpoint, double-headed aquila and portcullis ribs.
- for(const x of [-5.7,5.7]){
+ // Baked hero landmarks supply their own buttresses, tracery and arches.
+ if(!customProps)for(const x of [-5.7,5.7]){
   B(stone,x,4.1,-19,2.1,8.2,2);
   B(iron,x,1.25,-19,2.3,2.5,2.2);B(brass,x,7.95,-19,2.25,.25,2.2);
   for(const s of [-1,1]){B(trim,x+s*.65,5,-18,.22,6,.30);B(black,x+s*.89,3.6,-18,.15,4.8,.22)}
   mesh(cone,brass,x,10.4,-19,1.25,4.2,1.25);banner(x,4.8,-17.85,1.55,4.3);
  }
  function arch(z,span,y,apex,w,m){for(const s of [-1,1]){let last=[s*span/2,y,z];for(let i=1;i<=16;i++){const t=i/16,pt=[s*span/2*(1-t*t),y+(apex-y)*t,z];beam(last,pt,w,m);last=pt}}}
- for(const [z,span,y,apex,w,m] of [[-19,11.4,6.1,12.5,.50,stone],[-18.60,10.9,6.3,12.3,.20,brass],[-19.55,11.1,6.3,12.0,.38,black]])arch(z,span,y,apex,w,m);
- B(iron,0,12.8,-19,12.5,1.25,1.65);plaque('PORTA VII','ADEPTUS  //  MANUFACTORUM',0,11.5,-17.90,7.7,1.8,0,'gold');
- for(const x of [-4.2,4.2]){B(black,x,1.5,-19.2,.32,3,.34);B(orange,x,2.96,-18.95,.36,.25,.23)}
+ if(!customProps){
+  for(const [z,span,y,apex,w,m] of [[-19,11.4,6.1,12.5,.50,stone],[-18.60,10.9,6.3,12.3,.20,brass],[-19.55,11.1,6.3,12.0,.38,black]])arch(z,span,y,apex,w,m);
+  B(iron,0,12.8,-19,12.5,1.25,1.65);plaque('PORTA VII','ADEPTUS  //  MANUFACTORUM',0,11.5,-17.90,7.7,1.8,0,'gold');
+  for(const x of [-4.2,4.2]){B(black,x,1.5,-19.2,.32,3,.34);B(orange,x,2.96,-18.95,.36,.25,.23)}
+ }else{
+  plaque('PORTA VII','ADEPTUS  //  MANUFACTORUM',0,8.3,-17.99,7.1,1.55,0,'gold');
+  for(const x of [-3.15,3.15]){rod([x,9.0,-18.08],[x,10.6,-18.6],.05,brass);banner(x>0?5.7:-5.7,4.5,-20.06,1.25,3.4,Math.PI)}
+ }
  // Aquila relief: beveled, extruded double-headed eagle (rather than a flat logo).
  function eagle(x,y,z,scale,rot=0){
   const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=rot;group.scale.setScalar(scale);scene.add(group);
@@ -171,12 +177,13 @@ export function decorate(scene,world,box,mat,mats,customProps=false,{customAquil
  }
  if(!customAquilas)eagle(0,13.95,-18.15,1.25);
  // The near-market entrance establishes an unmistakable street-scale focal point.
- for(const x of [-7,7]){
+ if(!customProps)for(const x of [-7,7]){
   B(stone,x,3.2,0,.92,6.4,1.15);B(black,x,1.52,0,1.24,2.7,1.2);
   B(brass,x,6.25,0,1.25,.25,1.25);B(trim,x,5.95,0,1.37,.14,1.35);
   banner(x,4.04,.64,1.06,2.92);B(orange,x,2.4,.78,.36,.25,.16);
  }
- B(iron,0,6.19,0,15,.55,1.15);B(brass,0,6.5,.57,15,.11,.14);
+ if(!customProps){B(iron,0,6.19,0,15,.55,1.15);B(brass,0,6.5,.57,15,.11,.14)}
+ else {for(const x of [-3.65,3.65]){rod([x,6.31,.64],[x,8.1,.55],.045,brass);rod([x,6.31,-.64],[x,8.1,-.55],.045,brass)}rod([0,7.15,.28],[0,9.25,0],.075,iron);for(const x of [-7,7])banner(x,4.3,-.74,1.0,2.8,Math.PI)}
  plaque('MERCATUS VII','NECROMUNDA  //  IMPERIAL TITHE',0,5.51,.64,8.5,1.65,0,'gold');
  plaque('TRANSITUM','HABITAT  //  ПРОХОД',0,5.51,-.64,8.5,1.65,Math.PI,'iron');
  if(!customAquilas)eagle(0,7.5,.65,.90);
@@ -204,7 +211,7 @@ export function decorate(scene,world,box,mat,mats,customProps=false,{customAquil
      plaque('MUNITORUM','LOT-'+(817+i),x,h*.55,z+d/2+.065,w*.8,.47);
     }
  }
- for(const [x,z] of world.terminals){B(black,x,.55,z,.7,1.1,.65);B(trim,x,1.04,z,.83,.15,.75);B(cyan,x,1.22,z+.03,.67,.31,.52);B(black,x,1.21,z+.28,.5,.18,.04)}
+ if(!customProps)for(const [x,z] of world.terminals){B(black,x,.55,z,.7,1.1,.65);B(trim,x,1.04,z,.83,.15,.75);B(cyan,x,1.22,z+.03,.67,.31,.52);B(black,x,1.21,z+.28,.5,.18,.04)}
  // District signboards and devotional iconography at eye level.
  for(const [x,y,z,rot,title,sub,kind] of [
   [-10.7,4.4,11,Math.PI/2,'MERCATUS','НИЖНИЙ РЫНОК','neon'],

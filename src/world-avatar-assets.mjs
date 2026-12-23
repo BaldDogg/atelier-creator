@@ -17,6 +17,7 @@ export function avatarResources(state,hairOptions,garments,world){
     ? Object.keys(garments).filter(name=>state[garments[name].slot]===name)
     : Object.keys(garments);
   const meshNames=[...hairNames,...garmentNames];
-  const textures=[...new Set(['suit','skin','eyes',...hairNames,...garmentNames.flatMap(name=>[garments[name].texture,garments[name].normal]).filter(Boolean)])];
+  const baseTextures=world?(state.bodyType==='male'?['suit-male','skin-male','eyes']:['suit','skin','eyes']):['suit','skin','eyes','suit-male','skin-male'];
+  const textures=[...new Set([...baseTextures,...hairNames,...garmentNames.flatMap(name=>[garments[name].texture,garments[name].normal,garments[name].ao]).filter(Boolean)])];
   return {hairNames,garmentNames,meshNames,textures};
 }
