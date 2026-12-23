@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: hive-atelier-online
+    runtime: python
+    plan: free
+    branch: mmorpg/hive
+    buildCommand: pip install -r mmo/requirements.txt
+    startCommand: python mmo/server.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GAME_ACCESS_CODE
+        sync: false

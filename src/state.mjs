@@ -257,3 +257,15 @@ export function fitAttachment(fit, source, destination) {
   }
   return destination;
 }
+
+
+// The editor still supports its original options; shared world avatars must be clothed.
+export function gameAppearance(input) {
+  const state = initialState();
+  if (input && typeof input === 'object' && !Array.isArray(input)) {
+    for (const key of Object.keys(DEFAULTS)) if (Object.hasOwn(input,key) && (typeof input[key] === 'number' || typeof input[key] === 'string')) setParameter(state,key,input[key]);
+  }
+  if (state.top === 'none') state.top = 'suit';
+  if (state.bottom === 'none') state.bottom = 'suit';
+  return state;
+}

@@ -1,0 +1,426 @@
+{
+  "defaults": {
+    "height": 168,
+    "weight": 0,
+    "muscle": 0,
+    "shoulders": 0,
+    "chest": 0,
+    "waist": 0,
+    "hips": 0,
+    "arms": 0,
+    "legs": 0,
+    "headWidth": 0,
+    "headHeight": 0,
+    "cheeks": 0,
+    "jaw": 0,
+    "chin": 0,
+    "eyeSize": 0,
+    "eyeDistance": 0,
+    "eyeTilt": 0,
+    "noseWidth": 0,
+    "noseLength": 0,
+    "mouthWidth": 0,
+    "lips": 0,
+    "headDepth": 0,
+    "headOffset": 0,
+    "headFat": 0,
+    "foreheadSlope": 0,
+    "foreheadHeight": 0,
+    "cheekHollow": 0,
+    "chinProjection": 0,
+    "jawForward": 0,
+    "eyeHeight": 0,
+    "browHeight": 0,
+    "browTilt": 0,
+    "noseDepth": 0,
+    "noseHeight": 0,
+    "noseBridge": 0,
+    "nostrilWidth": 0,
+    "noseTip": 0,
+    "mouthHeight": 0,
+    "mouthDepth": 0,
+    "upperLip": 0,
+    "lowerLip": 0,
+    "smile": 0,
+    "earSize": 0,
+    "earAngle": 0,
+    "earPoint": 0,
+    "deformationStrength": 4,
+    "tattooSize": 100,
+    "tattooOpacity": 85,
+    "deformationMode": "natural",
+    "robotShape": "oval",
+    "robotEyes": "slits",
+    "robotEars": "rings",
+    "robotMouth": "vents",
+    "tattoo": "none",
+    "tattooPlace": "face",
+    "tattooColor": "#17201e",
+    "head": "human",
+    "skin": "#fff5eb",
+    "eyes": "#88ad7d",
+    "hair": "#96724e",
+    "hairstyle": "ponytail01",
+    "metal": "#a4b1b3",
+    "glow": "#a4e8df",
+    "metalType": "titanium",
+    "light": "studio",
+    "top": "suit",
+    "bottom": "suit",
+    "footwear": "none",
+    "topColor": "#ffffff",
+    "bottomColor": "#ffffff",
+    "footwearColor": "#ffffff"
+  },
+  "fields": {
+    "height": {
+      "min": 158,
+      "max": 184
+    },
+    "weight": {
+      "min": -100,
+      "max": 100
+    },
+    "muscle": {
+      "min": -100,
+      "max": 100
+    },
+    "shoulders": {
+      "min": -100,
+      "max": 100
+    },
+    "chest": {
+      "min": -100,
+      "max": 100
+    },
+    "waist": {
+      "min": -100,
+      "max": 100
+    },
+    "hips": {
+      "min": -100,
+      "max": 100
+    },
+    "arms": {
+      "min": -100,
+      "max": 100
+    },
+    "legs": {
+      "min": -100,
+      "max": 100
+    },
+    "headWidth": {
+      "min": -100,
+      "max": 100
+    },
+    "headHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "cheeks": {
+      "min": -100,
+      "max": 100
+    },
+    "jaw": {
+      "min": -100,
+      "max": 100
+    },
+    "chin": {
+      "min": -100,
+      "max": 100
+    },
+    "eyeSize": {
+      "min": -100,
+      "max": 100
+    },
+    "eyeDistance": {
+      "min": -100,
+      "max": 100
+    },
+    "eyeTilt": {
+      "min": -100,
+      "max": 100
+    },
+    "noseWidth": {
+      "min": -100,
+      "max": 100
+    },
+    "noseLength": {
+      "min": -100,
+      "max": 100
+    },
+    "mouthWidth": {
+      "min": -100,
+      "max": 100
+    },
+    "lips": {
+      "min": -100,
+      "max": 100
+    },
+    "headDepth": {
+      "min": -100,
+      "max": 100
+    },
+    "headOffset": {
+      "min": -100,
+      "max": 100
+    },
+    "headFat": {
+      "min": -100,
+      "max": 100
+    },
+    "foreheadSlope": {
+      "min": -100,
+      "max": 100
+    },
+    "foreheadHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "cheekHollow": {
+      "min": -100,
+      "max": 100
+    },
+    "chinProjection": {
+      "min": -100,
+      "max": 100
+    },
+    "jawForward": {
+      "min": -100,
+      "max": 100
+    },
+    "eyeHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "browHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "browTilt": {
+      "min": -100,
+      "max": 100
+    },
+    "noseDepth": {
+      "min": -100,
+      "max": 100
+    },
+    "noseHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "noseBridge": {
+      "min": -100,
+      "max": 100
+    },
+    "nostrilWidth": {
+      "min": -100,
+      "max": 100
+    },
+    "noseTip": {
+      "min": -100,
+      "max": 100
+    },
+    "mouthHeight": {
+      "min": -100,
+      "max": 100
+    },
+    "mouthDepth": {
+      "min": -100,
+      "max": 100
+    },
+    "upperLip": {
+      "min": -100,
+      "max": 100
+    },
+    "lowerLip": {
+      "min": -100,
+      "max": 100
+    },
+    "smile": {
+      "min": -100,
+      "max": 100
+    },
+    "earSize": {
+      "min": -100,
+      "max": 100
+    },
+    "earAngle": {
+      "min": -100,
+      "max": 100
+    },
+    "earPoint": {
+      "min": -100,
+      "max": 100
+    },
+    "deformationStrength": {
+      "min": 1,
+      "max": 6
+    },
+    "tattooSize": {
+      "min": 60,
+      "max": 140
+    },
+    "tattooOpacity": {
+      "min": 20,
+      "max": 100
+    }
+  },
+  "options": {
+    "top": [
+      "suit",
+      "casualTop",
+      "sportTop",
+      "classicTop",
+      "none"
+    ],
+    "bottom": [
+      "suit",
+      "casualBottom",
+      "sportBottom",
+      "classicBottom",
+      "none"
+    ],
+    "footwear": [
+      "none",
+      "leatherShoes",
+      "boots"
+    ],
+    "robotShape": [
+      "oval",
+      "angular",
+      "round"
+    ],
+    "robotEyes": [
+      "slits",
+      "round",
+      "visor"
+    ],
+    "robotEars": [
+      "rings",
+      "antennas",
+      "horns",
+      "none"
+    ],
+    "robotMouth": [
+      "vents",
+      "grille",
+      "smooth"
+    ],
+    "tattooColor": [
+      "#17201e",
+      "#254c88",
+      "#733d48",
+      "#286e68",
+      "#98723b"
+    ],
+    "topColor": [
+      "#ffffff",
+      "#657075",
+      "#7095bd",
+      "#82977a",
+      "#ae696b",
+      "#9681aa"
+    ],
+    "bottomColor": [
+      "#ffffff",
+      "#657075",
+      "#7095bd",
+      "#82977a",
+      "#ae696b",
+      "#9681aa"
+    ],
+    "footwearColor": [
+      "#ffffff",
+      "#657075",
+      "#7095bd",
+      "#82977a",
+      "#ae696b",
+      "#9681aa"
+    ],
+    "skin": [
+      "#fff5eb",
+      "#eed7c1",
+      "#dbb18c",
+      "#ba9b77",
+      "#997354",
+      "#64432f"
+    ],
+    "eyes": [
+      "#accad6",
+      "#b4b8b1",
+      "#88ad7d",
+      "#d4b66b",
+      "#9c7551",
+      "#82b3e0"
+    ],
+    "hair": [
+      "#363331",
+      "#96724e",
+      "#d08a4c",
+      "#b7aea0",
+      "#f0d5a0",
+      "#ede8dc"
+    ],
+    "metal": [
+      "#a4b1b3",
+      "#323e42",
+      "#c6a367",
+      "#b77f63",
+      "#e4e1d5"
+    ],
+    "glow": [
+      "#a4e8df",
+      "#ffd286",
+      "#83b4ff",
+      "#d7a0ff",
+      "#ff7d6e"
+    ],
+    "deformationMode": [
+      "natural",
+      "extreme"
+    ],
+    "head": [
+      "human",
+      "robot"
+    ],
+    "hairstyle": [
+      "none",
+      "short01",
+      "bob01",
+      "ponytail01",
+      "bob02",
+      "afro01",
+      "short02",
+      "short03",
+      "short04",
+      "braid01",
+      "long01"
+    ],
+    "tattoo": [
+      "none",
+      "bolt",
+      "runes",
+      "circuit",
+      "stripes",
+      "stars"
+    ],
+    "tattooPlace": [
+      "face",
+      "shoulder",
+      "forearm",
+      "chest",
+      "back"
+    ],
+    "metalType": [
+      "titanium",
+      "ceramic",
+      "brushed"
+    ],
+    "light": [
+      "studio",
+      "warm",
+      "cool"
+    ]
+  }
+}

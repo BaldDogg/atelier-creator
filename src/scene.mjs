@@ -34,7 +34,14 @@ function mesh(g, m, parent, position = [0, 0, 0], scale = [1, 1, 1]) {
 }
 
 export class CharacterScene {
-  constructor(mount, onContextLost) {
+  constructor(mount, onContextLost, world = null) {
+    // World avatars reuse the game renderer; no stage, camera or extra WebGL context.
+    if (world) {
+      this.worldAvatar = true; this.disposed = false; this.renderer = world.renderer;
+      this.character = new THREE.Group(); world.parent.add(this.character);
+      this.character.position.y = -PODIUM_TOP;
+      return;
+    }
     this.mount = mount;
     this.disposed = false;
     this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
@@ -225,6 +232,7 @@ export class CharacterScene {
     }
     this.makeRobot();
     this.apply(state);
+    if (this.worldAvatar) return;
     this.view('body');
     await this.renderer.compileAsync(this.scene, this.camera);
     this.dirty = true;
@@ -447,6 +455,7 @@ export class CharacterScene {
       this.robotGlow.color.set(state.glow);
       this.robotGlow.emissive.set(state.glow);
     }
+    if (this.worldAvatar) return;
     const light = LIGHTS[state.light];
     this.keyLight.color.set(light.key);
     this.keyLight.intensity = light.intensity;
@@ -559,6 +568,14 @@ export class CharacterScene {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.worldAvatar) {
+      this.character.removeFromParent();
+      const geometries = new Set(), materials = new Set();
+      this.character.traverse(o => { if (o.geometry) geometries.add(o.geometry); if (o.material) for (const m of [o.material].flat()) materials.add(m); });
+      for (const g of geometries) g.dispose(); for (const m of materials) m.dispose();
+      for (const t of this.loadedTextures ?? []) t.dispose();
+      return;
+    }
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.controls.dispose();
@@ -577,3 +594,4 @@ export class CharacterScene {
     this.renderer.domElement.remove();
   }
 }
+
