@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {decodeAquila,buildAquilas} from '../aquila.js';
+const packed=JSON.parse(fs.readFileSync(new URL('aquila.json',import.meta.url),'utf8'));
+const data=await decodeAquila(packed);
+const group=buildAquilas(data);
+assert.equal(group.children.length,1);
+const inst=group.children[0];assert.equal(inst.count,6);
+assert.ok(inst.geometry.index.count>0);
+assert.ok(inst.geometry.attributes.position.array.every(v=>Number.isFinite(v)&&Math.abs(v)<.501));
+assert.ok(inst.geometry.boundingSphere.radius>0);
+assert.ok(data.size[0]/data.size[1]>2);
+assert.ok(data.triangles*inst.count<90000);
+console.log('Aquila validation passed',data.size,data.triangles,inst.count,'instances');

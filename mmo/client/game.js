@@ -6,13 +6,16 @@ import {decorate} from './gothic.js';
 import {makeBubble, disposeBubble, bubbleOpacity} from './chat-bubble.js';
 import {createQuests} from './quests.js';
 import {loadProps} from './props.js';
-const VERSION='0.5';
+import {loadAquilas} from './aquila.js';
+import {createNPCs} from './npcs.js';
+const VERSION='0.6';
 let customAppearance; try {customAppearance=gameAppearance(JSON.parse(sessionStorage.getItem('hive.appearance.v1')||'null'));} catch {customAppearance=gameAppearance(null);}
 if(sessionStorage.getItem('hive.appearance.v1')) document.getElementById('appearanceStatus').textContent='Твой образ из Atelier сохранён';
 const $=id=>document.getElementById(id);
 const world=await fetch(new URL('./world.json',import.meta.url),{cache:'no-cache'}).then(r=>r.json());
 const scene=new THREE.Scene();
 const quests=createQuests(scene,send);
+const npcs=createNPCs(scene,send);
 scene.background=new THREE.Color(0x322b28);scene.fog=new THREE.FogExp2(0x473d35,.019);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,180);
 let renderer;
@@ -33,8 +36,17 @@ const boxGeo=new THREE.BoxGeometry(1,1,1);
 function box(parent,m,x,y,z,w,h,d){
  const o=new THREE.Mesh(boxGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o;
 }
-const customProps=await loadProps(scene,world).then(()=>true).catch(err=>{console.warn('Model pack unavailable',err);return false});
- const environment=decorate(scene,world,box,mat,{dark,side,trim,rust,amber,teal},customProps);
+function loadEmblem(){
+ return new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=new URL('./models/aquila.png',import.meta.url).href});
+}
+const [customProps,customAquilas,emblemImage]=await Promise.all([
+ loadProps(scene,world).then(()=>true).catch(err=>{console.warn('Model pack unavailable',err);return false}),
+ loadAquilas(scene).then(()=>true).catch(err=>{console.warn('Aquila pack unavailable',err);return false}),
+ loadEmblem()
+]);
+ const environment=decorate(scene,world,box,mat,{dark,side,trim,rust,amber,teal},customProps,{customAquilas,emblemImage});
+ $('view').dataset.aquilaPack=customAquilas?'blender':'fallback';
+ $('view').dataset.aquilaPrint=emblemImage?'baked':'fallback';
  $('view').dataset.assetPack=customProps?'blender':'fallback';
  // Batch all reusable static geometries, including pipes and floor details.
  const groups=new Map();
@@ -122,9 +134,10 @@ $('joinForm').addEventListener('submit',e=>{
       $('online').textContent='На связи: '+d.players.length;ready=true;
    }
    if(d.type==='quest')quests.receive(d);
+   if(d.type==='npcs'||d.type==='npc-dialogue')npcs.receive(d);
    if(d.type==='chat'){addMessage(d.name,d.text);if(typeof d.id==='string'&&typeof d.text==='string')showSpeech(d.id,d.text)}
  });
- ws.addEventListener('close',()=>{connected=false;ready=false;keys.clear();setChat(false);setStatus('НЕТ СВЯЗИ');$('join').hidden=false;if(!$('joinError').textContent)$('joinError').textContent='Связь прервана. Можно войти снова.';for(const a of avatars.values())release(a);avatars.clear();pendingSpeech.clear();quests.reset();});
+ ws.addEventListener('close',()=>{connected=false;ready=false;keys.clear();setChat(false);setStatus('НЕТ СВЯЗИ');$('join').hidden=false;if(!$('joinError').textContent)$('joinError').textContent='Связь прервана. Можно войти снова.';for(const a of avatars.values())release(a);avatars.clear();pendingSpeech.clear();quests.reset();npcs.reset();});
  ws.addEventListener('error',()=>{$('joinError').textContent='Не удалось подключиться к серверу.'});
 });
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();let t=$('chatInput').value.trim();if(t){send({type:'chat',text:t});$('chatInput').value='';$('chatInput').blur();}});
@@ -165,7 +178,7 @@ function frame(t){
  }
  const a=avatars.get(me);if(a&&ready){
   const [x,z]=fwd(),p=a.group.position;
-  quests.update(p,dt,camera);
+  quests.update(p,dt,camera);npcs.update(p,dt,camera);
   const target=new THREE.Vector3(p.x,p.y+(a.pose==='kneel'?1.2:1.65),p.z);
   const desired=new THREE.Vector3(-x*Math.cos(camPitch)*camDistance,Math.sin(camPitch)*camDistance,-z*Math.cos(camPitch)*camDistance);
   let frac=1;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Lower hive: a deterministic, modular environment, shared by every client.
 // All street-level obstacles are declared in world.json so server collision agrees.
-export function decorate(scene,world,box,mat,mats,customProps=false){
+export function decorate(scene,world,box,mat,mats,customProps=false,{customAquilas=false,emblemImage=null}={}){
  let seed=716903;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const pick=a=>a[Math.floor(rnd()*a.length)];
  const tex=(w,h,draw,repeat=1)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t};
@@ -27,6 +27,8 @@ export function decorate(scene,world,box,mat,mats,customProps=false){
  function floorPanel(m,x,z,w,d,y=.026){let o=mesh(plane,m,x,y,z,w,d,1);o.rotation.x=-Math.PI/2;return o}
  const signCache=new Map();
  function aquila(c,x,y,s,col='#c5a26c'){
+   // The emblem is a front render of the same high-detail Blender relief.
+   if(emblemImage){const w=205*s,h=w*emblemImage.height/emblemImage.width;c.drawImage(emblemImage,x-w/2,y-h/2,w,h);return;}
    c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;
    for(const side of [-1,1]){
      c.save();c.scale(side,1);for(let j=0;j<8;j++){const a=16+j*3,b=100-j*7;c.beginPath();c.moveTo(11, -15+j*6);c.lineTo(b,-50+j*10);c.lineTo(b-8,-21+j*8);c.lineTo(17,18+j*4);c.closePath();c.fill()}
@@ -167,7 +169,7 @@ export function decorate(scene,world,box,mat,mats,customProps=false){
   }
   shape([[-.20,.12],[.20,.12],[.35,-.61],[0,-.96],[-.35,-.61]]);
  }
- eagle(0,13.95,-18.15,1.25);
+ if(!customAquilas)eagle(0,13.95,-18.15,1.25);
  // The near-market entrance establishes an unmistakable street-scale focal point.
  for(const x of [-7,7]){
   B(stone,x,3.2,0,.92,6.4,1.15);B(black,x,1.52,0,1.24,2.7,1.2);
@@ -177,7 +179,7 @@ export function decorate(scene,world,box,mat,mats,customProps=false){
  B(iron,0,6.19,0,15,.55,1.15);B(brass,0,6.5,.57,15,.11,.14);
  plaque('MERCATUS VII','NECROMUNDA  //  IMPERIAL TITHE',0,5.51,.64,8.5,1.65,0,'gold');
  plaque('TRANSITUM','HABITAT  //  ПРОХОД',0,5.51,-.64,8.5,1.65,Math.PI,'iron');
- eagle(0,7.5,.65,.90);
+ if(!customAquilas)eagle(0,7.5,.65,.90);
  // Ground props are solid; their exact footprints come from world.json.
  for(const [i,[x,z,w,d,h]] of world.barriers.entries()){
   if(z===-19)continue;

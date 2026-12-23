@@ -14,13 +14,23 @@ class Checks(unittest.IsolatedAsyncioTestCase):
         async with TestClient(TestServer(create_app())) as client:
             response=await client.get('/')
             self.assertIn('УЛЕЙ',await response.text())
-            for path in ('/assets/v05/game.js','/assets/v05/quests.js','/assets/v05/quests.css','/assets/v05/props.js','/assets/v05/models/generator.json','/assets/v05/models/kiosk.json','/assets/v05/gothic.js','/assets/v05/chat-bubble.js','/assets/v05/world.json','/assets/v05/style.css','/atelier/v05/src/state.mjs','/atelier/v05/'):
+            for path in ('/assets/v06/game.js','/assets/v06/npcs.js','/assets/v06/npcs.css','/assets/v06/aquila.js','/assets/v06/models/aquila.json','/assets/v06/models/aquila.png','/assets/v06/quests.js','/assets/v06/quests.css','/assets/v06/props.js','/assets/v06/models/generator.json','/assets/v06/models/kiosk.json','/assets/v06/gothic.js','/assets/v06/chat-bubble.js','/assets/v06/world.json','/assets/v06/style.css','/atelier/v05/src/state.mjs','/atelier/v05/'):
                 r=await client.get(path);self.assertEqual(r.status,200,path);await r.read()
             a,b=await client.ws_connect('/ws'),await client.ws_connect('/ws')
             await a.send_json({'type':'join','name':'Альфа','color':'amber'})
             ai=(await until(a,lambda d:d['type']=='welcome'))['id']
             q=await until(a,lambda d:d['type']=='quest')
             self.assertEqual(q['target']['id'],'contract-1:1')
+            citizens=await until(a,lambda d:d['type']=='npcs')
+            self.assertEqual(len(citizens['npcs']),5)
+            await a.send_json({'type':'npc','id':'prefect'})
+            greeting=await until(a,lambda d:d['type']=='npc-dialogue')
+            self.assertTrue(greeting['ok'])
+            self.assertTrue(greeting['name'])
+            await a.send_json({'type':'npc','id':'prefect','choice':'quests'})
+            self.assertTrue((await until(a,lambda d:d['type']=='npc-dialogue'))['ok'])
+            await a.send_json({'type':'npc','id':'enginseer'})
+            self.assertFalse((await until(a,lambda d:d['type']=='npc-dialogue'))['ok'])
             await a.send_json({'type':'quest','target':'contract-1:1'})
             self.assertFalse((await until(a,lambda d:d['type']=='quest'))['ok'])
             await a.send_json({'type':'move','dx':0,'dz':-1})

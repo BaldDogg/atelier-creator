@@ -1,6 +1,7 @@
 """Private LAN prototype. Never trusts client position or HTML."""
 from aiohttp import web, WSMsgType
 from quests import init_quests, interact_quest
+from npcs import npc_roster, interact_npc
 from pathlib import Path
 import asyncio, json, math, secrets, time, argparse, contextlib, os, hmac
 ROOT = Path(__file__).parent / 'client'
@@ -117,6 +118,7 @@ async def connection(req):
         app[PLAYERS][id]=p
         await ws.send_json({'type':'welcome','id':id,'tick':TICK})
         await ws.send_json(init_quests(p))
+        await ws.send_json(npc_roster())
         async for msg in ws:
             if msg.type!=WSMsgType.TEXT: continue
             now=time.monotonic()
@@ -138,6 +140,8 @@ async def connection(req):
                     p['kneeling']=not p['kneeling'];p['move']=(0,0)
             elif d.get('type')=='quest':
                 await ws.send_json(interact_quest(p,d.get('target')))
+            elif d.get('type')=='npc':
+                await ws.send_json(interact_npc(p,d.get('id'),d.get('choice')))
             elif d.get('type')=='chat':
                 t=d.get('text')
                 if isinstance(t,str) and now-p['chat_at']>=.6:
@@ -172,6 +176,7 @@ def create_app():
     app.router.add_get('/atelier/v05/',editor)
     app.router.add_static('/atelier/v05/src',ATELIER/'src',show_index=False)
     app.router.add_static('/atelier/src',ATELIER/'src',show_index=False)
+    app.router.add_static('/assets/v06',ROOT,show_index=False)
     app.router.add_static('/assets/v05',ROOT,show_index=False)
     app.router.add_static('/assets/v04b',ROOT,show_index=False)
     app.router.add_static('/assets/v04',ROOT,show_index=False)
