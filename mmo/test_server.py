@@ -1,6 +1,6 @@
 import asyncio, json, unittest, time, math
 from aiohttp.test_utils import TestServer, TestClient
-from server import create_app, clear, step, SPEED, RUN_SPEED
+from server import create_app, clear, step, SPEED, RUN_SPEED, WORLD
 
 async def until(sock,predicate):
     end=time.monotonic()+3
@@ -46,6 +46,8 @@ class Checks(unittest.IsolatedAsyncioTestCase):
     async def test_obstacles(self):
         p={'x':5.5,'z':0,'move':(1,0),'yaw':0}
         self.assertTrue(clear(0,8))
+        self.assertTrue(all(not clear(x,z) for x,z,*_ in WORLD['props']))
+        self.assertTrue(all(clear(0,z) for z in range(-39,40)))
         for _ in range(10): step(p,.05)
         self.assertTrue(clear(p['x'],p['z']))
         p={'x':41.8,'z':0,'move':(1,0),'yaw':0}

@@ -4,7 +4,7 @@ from pathlib import Path
 import asyncio, json, math, secrets, time, argparse, contextlib, os, hmac
 ROOT = Path(__file__).parent / 'client'
 WORLD = json.loads((ROOT / 'world.json').read_text())
-OBSTACLES = WORLD['buildings'] + WORLD['barriers']
+OBSTACLES = WORLD['buildings'] + WORLD['barriers'] + WORLD.get('props', [])
 TICK = .05
 SPEED = 4.2
 RUN_SPEED = 7.0
