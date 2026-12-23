@@ -46,6 +46,9 @@
     "earAngle": 0,
     "earPoint": 0,
     "deformationStrength": 4,
+    "felineEars": 82,
+    "felineMuzzle": 15,
+    "tailLength": 100,
     "tattooSize": 100,
     "tattooOpacity": 85,
     "bodyType": "female",
@@ -58,6 +61,7 @@
     "tattoo": "none",
     "tattooPlace": "face",
     "tattooColor": "#17201e",
+    "felineEarType": "pointed",
     "head": "human",
     "skin": "#fff5eb",
     "eyes": "#88ad7d",
@@ -259,6 +263,18 @@
       "min": 1,
       "max": 6
     },
+    "felineEars": {
+      "min": 55,
+      "max": 115
+    },
+    "felineMuzzle": {
+      "min": 0,
+      "max": 80
+    },
+    "tailLength": {
+      "min": 65,
+      "max": 130
+    },
     "tattooSize": {
       "min": 60,
       "max": 140
@@ -402,7 +418,12 @@
     ],
     "head": [
       "human",
-      "robot"
+      "robot",
+      "felinid"
+    ],
+    "felineEarType": [
+      "pointed",
+      "rounded"
     ],
     "hairstyle": [
       "none",

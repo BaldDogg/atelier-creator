@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {gameAppearance,selectedGarments} from '../../src/state.mjs';
 import {NPC_APPEARANCES,npcAppearance,NPCLoadQueue} from './npc-appearance.js';
 
-const styles=['prefect','merchant','guard','enginseer','worker'];
+const styles=['prefect','merchant','guard','enginseer','felinid','worker'];
 assert.deepEqual(Object.keys(NPC_APPEARANCES),styles);
 const edited=styles.map(name=>npcAppearance(name,gameAppearance));
 for(let i=0;i<styles.length;i++){
@@ -11,11 +11,11 @@ for(let i=0;i<styles.length;i++){
  assert(selectedGarments(appearance).length>=2);
  for(const [key,value] of Object.entries(preset))assert.equal(appearance[key],value,styles[i]+' '+key+' ignored by validator');
 }
-assert.equal(edited[3].head,'robot');
-assert.equal(new Set(edited.map(s=>JSON.stringify([s.head,s.height,s.skin,s.top,s.bottom,s.hair]))).size,5);
+assert.equal(edited[3].head,'robot');assert.equal(edited[4].head,'felinid');assert.equal(edited[4].kit,'merchant');
+assert.equal(new Set(edited.map(s=>JSON.stringify([s.head,s.height,s.skin,s.top,s.bottom,s.hair]))).size,6);
 const changed=npcAppearance('prefect',gameAppearance);changed.top='none';
 assert.notEqual(npcAppearance('prefect',gameAppearance).top,'none');
-console.log('PASS five individually validated Atelier presets; actual garments and footwear');
+console.log('PASS six individually validated Atelier presets; actual garments and footwear');
 let time=0,jobs=[],disposed=0,live=0,maxLive=0,results=[];
 const q=new NPCLoadQueue({
  clock:()=>time,

@@ -33,6 +33,14 @@ export const NPC_APPEARANCES=Object.freeze({
    top:'maleCoatTop',bottom:'maleCoatBottom',footwear:'boots',
    topColor:'#ae696b',bottomColor:'#657075',footwearColor:'#657075'
  }),
+ felinid:Object.freeze({
+   head:'felinid',bodyType:'female',height:166,weight:-12,muscle:18,shoulders:-9,hips:5,
+   headWidth:-12,cheeks:20,jaw:-12,noseWidth:-12,noseTip:15,eyeSize:17,eyeTilt:20,
+   felineEarType:'pointed',felineEars:88,felineMuzzle:18,tailLength:112,
+   skin:'#dbb18c',eyes:'#d4b66b',hair:'#d08a4c',hairstyle:'short04',
+   top:'casualTop',bottom:'casualBottom',footwear:'boots',kit:'merchant',
+   topColor:'#82977a',bottomColor:'#657075',footwearColor:'#657075'
+ }),
  worker:Object.freeze({
    bodyType:'male',head:'human',height:169,weight:20,muscle:30,shoulders:26,chest:-27,waist:13,hips:-15,
    headWidth:-11,headHeight:-14,jaw:22,chinProjection:8,cheekHollow:30,foreheadSlope:-21,
@@ -45,7 +53,7 @@ export const NPC_APPEARANCES=Object.freeze({
 export function npcAppearance(style,normalize){
  if(typeof normalize!=='function')throw new Error('NPCs require the Atelier appearance validator');
  const preset=NPC_APPEARANCES[style]||NPC_APPEARANCES.worker;
- const result=normalize({...preset,kit:Object.hasOwn(NPC_APPEARANCES,style)?style:'worker'});
+ const result=normalize({...preset,kit:preset.kit||(Object.hasOwn(NPC_APPEARANCES,style)?style:'worker')});
  // Clothing is mandatory for these particular NPCs, even when player clothing
  // is optional. Reject rather than rendering an unintended undressed model.
  if(result.top==='none'||result.bottom==='none'||result.footwear==='none')throw new Error('Invalid NPC wardrobe preset');

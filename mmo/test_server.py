@@ -22,7 +22,7 @@ class Checks(unittest.IsolatedAsyncioTestCase):
             q=await until(a,lambda d:d['type']=='quest')
             self.assertEqual(q['target']['id'],'contract-1:1')
             citizens=await until(a,lambda d:d['type']=='npcs')
-            self.assertEqual(len(citizens['npcs']),5)
+            self.assertEqual(len(citizens['npcs']),6)
             await a.send_json({'type':'npc','id':'prefect'})
             greeting=await until(a,lambda d:d['type']=='npc-dialogue')
             self.assertTrue(greeting['ok'])

@@ -7,7 +7,7 @@ import {NPC_APPEARANCES} from '../npc-appearance.js';
 import {rigAvatar} from '../rig.js';
 import {equipNPCCostume} from '../npc-costumes.js';
 const read=n=>{const d=JSON.parse(fs.readFileSync(new URL('../../../src/assets/'+n+'.json',import.meta.url),'utf8'));return d.gzip?JSON.parse(gunzipSync(Buffer.from(d.gzip,'base64'))):d;};
-const data=read('female');data.male=read('male-morphs');
+const data=read('female');data.male=read('male-morphs');data.felinid=read('felinid-morphs');
 const cached={};function meshData(n){return cached[n]??=(read(n))}
 function geometry(d,source,scale,floor){
  const pos=new Float32Array(d.refs.length*3);
@@ -37,8 +37,8 @@ function modelFor(state){
 for(const [style,appearance] of Object.entries(NPC_APPEARANCES)){
  for(const type of ['female','male']){
   for(const rigged of [true,false]){
-   const state=gameAppearance({...appearance,bodyType:type,kit:style}),model=modelFor(state),rig=rigged?rigAvatar(model):null;
-   const suit=equipNPCCostume(model,style,rig);let tri=0,articulated=0;
+   const state=gameAppearance({...appearance,bodyType:type,kit:appearance.kit||style}),model=modelFor(state),rig=rigged?rigAvatar(model):null;
+   const suit=equipNPCCostume(model,state.kit,rig);let tri=0,articulated=0;
    assert.ok(suit.meshes.length>0);
    assert.ok(Object.keys(model.garments).some(n=>n.startsWith('hive')));
    for(const g of Object.values(model.garments)){assert(g.object.geometry.attributes.position.array.every(Number.isFinite));}

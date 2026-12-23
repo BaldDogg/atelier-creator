@@ -173,8 +173,9 @@ export class CharacterScene {
     // Shared world textures are immutable and stay alive for the lifetime of
     // the common renderer. Editor-owned textures are disposed individually.
     const loadMale = !this.worldAvatar || state.bodyType==='male';
+    const loadFeline = !this.worldAvatar || state.head==='felinid';
     const results = await Promise.allSettled([
-      json('female'), loadMale ? json('male-morphs') : Promise.resolve(null), ...meshNames.map(json),
+      json('female'), loadMale ? json('male-morphs') : Promise.resolve(null), loadFeline ? json('felinid-morphs') : Promise.resolve(null),loadFeline ? json('felinid-tail') : Promise.resolve(null), ...meshNames.map(json),
       ...textures.map(async name => {
         if (this.worldAvatar) return sharedTexture(this.renderer, name, loader);
         const t = await loader.loadAsync(assetUrl(name + '.webp'));
@@ -189,11 +190,12 @@ export class CharacterScene {
     if (failure) throw failure.reason;
     if (this.disposed) return;
     const values = results.map(r => r.value);
-    this.data = {...values[0],male:values[1]};
-    const meshData = Object.fromEntries(meshNames.map((name, i) => [name, values[i + 2]]));
+    this.data = {...values[0],male:values[1],felinid:values[2]};
+    this.tailData=values[3];
+    const meshData = Object.fromEntries(meshNames.map((name, i) => [name, values[i + 4]]));
     this.hairData = Object.fromEntries(hairNames.map(name => [name, meshData[name]]));
     this.garmentData = Object.fromEntries(garmentNames.map(name => [name, meshData[name]]));
-    this.textures = Object.fromEntries(textures.map((name, i) => [name, values[2 + meshNames.length + i]]));
+    this.textures = Object.fromEntries(textures.map((name, i) => [name, values[4 + meshNames.length + i]]));
     this.source = new Float32Array(this.data.vertices.length * 3);
     this.tattooCanvas = document.createElement('canvas');
     this.tattooCanvas.width = this.tattooCanvas.height = this.worldAvatar && state.tattoo === 'none' ? 8 : 2048;
@@ -201,7 +203,8 @@ export class CharacterScene {
     this.loadedTextures.push(this.tattooTexture);
     this.tattooUniforms = {tattooMap: {value: this.tattooTexture}, tattooInk: {value: new THREE.Color(state.tattooColor)}, tattooStrength: {value: 0}};
     this.skinMaterial = new THREE.MeshStandardMaterial({map: this.textures[state.bodyType==='male'?'skin-male':'skin'], roughness: .57, metalness: 0, envMapIntensity: .48});
-    this.skinMaterial.onBeforeCompile = shader => installTattooShader(shader, this.tattooUniforms);
+    this.earFurUniforms={felineActive:{value:0},furTint:{value:new THREE.Color(state.hair)}};
+    this.skinMaterial.onBeforeCompile = shader => {installTattooShader(shader,this.tattooUniforms);this.installEarFur(shader);};
     this.skinTint = {value: new THREE.Color(state.skin)};
     this.suitTints = {top: {value: new THREE.Color(state.topColor)}, bottom: {value: new THREE.Color(state.bottomColor)}};
     const bodyGeometry = geometry(this.data);
@@ -210,13 +213,15 @@ export class CharacterScene {
       return Math.max(THREE.MathUtils.smoothstep(y, 5.15, 5.7), THREE.MathUtils.smoothstep(Math.abs(x), 3.9, 4.25),
         1 - THREE.MathUtils.smoothstep(y, -7.85, -7.45));
     }), 1));
+    const earMask=new Map(this.data.felinid?.earFur||[]);
+    bodyGeometry.setAttribute('felineEarMask',new THREE.Float32BufferAttribute(this.data.refs.map(id=>earMask.get(id)||0),1));
     this.body = mesh(bodyGeometry, [this.skinMaterial, this.makeSuitMaterial('top'), this.makeSuitMaterial('bottom')], this.character);
     this.body.name = 'MakeHuman adult avatar';
     this.body.frustumCulled = false;
     this.eyeTint = {value: new THREE.Color(state.eyes)};
     // The atlas also contains a transparent corneal shell. Discard it here;
     // treating its transparent texels as opaque produces black eyes.
-    this.eyeMaterial = new THREE.MeshStandardMaterial({map: this.textures.eyes, alphaTest: .2, roughness: .2, metalness: .04});
+    this.eyeMaterial = new THREE.MeshStandardMaterial({map: this.textures[state.head==='felinid'?'eyes-felinid':'eyes'], alphaTest: .2, roughness: .2, metalness: .04});
     this.eyeMaterial.onBeforeCompile = shader => {
       shader.uniforms.irisTint = this.eyeTint;
       shader.fragmentShader = 'uniform vec3 irisTint;\n' + shader.fragmentShader;
@@ -250,6 +255,11 @@ export class CharacterScene {
       object.frustumCulled = false;
       this.garments[name] = {object, positions: new Float32Array(data.fit.rows.length * 3)};
     }
+    if(this.tailData){
+      this.felineTail=new THREE.Group();this.felineTail.name='Felinid tail';this.character.add(this.felineTail);
+      this.tailMesh=mesh(geometry(this.tailData),new THREE.MeshStandardMaterial({map:this.textures['felinid-tail'],normalMap:this.textures['felinid-tail-normal'],normalScale:new THREE.Vector2(.65,.65),roughness:.88}),this.felineTail);
+      this.tailMesh.frustumCulled=false;this.tailPositions=new Float32Array(this.tailData.fit.rows.length*3);
+    }
     if (!this.worldAvatar || state.head === 'robot') this.makeRobot();
     else this.robot = new THREE.Group();
     this.apply(state);
@@ -271,9 +281,55 @@ export class CharacterScene {
         #include <map_fragment>
         diffuseColor.rgb *= mix(clothTint, skinTint, vBodySkinMask);
       `);
-      installTattooShader(shader, this.tattooUniforms, 'vBodySkinMask');
+      installTattooShader(shader, this.tattooUniforms, 'vBodySkinMask');this.installEarFur(shader);
     };
     return material;
+  }
+
+  installEarFur(shader){
+    Object.assign(shader.uniforms,this.earFurUniforms);
+    shader.vertexShader='attribute float felineEarMask; varying float vFelineEar;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFelineEar=felineEarMask;');
+    shader.fragmentShader='uniform float felineActive; uniform vec3 furTint; varying float vFelineEar;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      float hairDetail=0.88+0.12*sin(vMapUv.x*1250.0+sin(vMapUv.y*420.0)*2.0);
+      float furMask=felineActive*smoothstep(0.06,0.82,vFelineEar)*0.82;
+      diffuseColor.rgb=mix(diffuseColor.rgb,furTint*(0.66+0.34*hairDetail),furMask);
+    `);
+  }
+  updateFelineTail(state){
+    if(!this.felineTail)return;
+    const feline=state.head==='felinid';this.felineTail.visible=feline;
+    if(!feline)return;
+    fitAttachment(this.tailData.fit,this.source,this.tailPositions);
+    this.updateMesh(this.tailMesh,this.tailData,this.tailPositions);
+    const pos=this.tailMesh.geometry.attributes.position;
+    const arr=pos.array;let rootY=-Infinity,rootZ=-Infinity;
+    for(let i=0;i<pos.count;i++){rootY=Math.max(rootY,pos.getY(i));rootZ=Math.max(rootZ,pos.getZ(i));}
+    let far=0;for(let i=0;i<pos.count;i++)far=Math.max(far,Math.hypot(rootY-pos.getY(i),rootZ-pos.getZ(i)));
+    const length=state.tailLength/100;
+    this.tailRest=new Float32Array(arr.length);this.tailFlex=new Float32Array(pos.count);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),t=Math.min(1,Math.hypot(rootY-y,rootZ-z)/Math.max(.01,far));
+      const l=1+(length-1)*t;
+      this.tailRest.set([x*l+.11*t*t,rootY+(y-rootY)*l+.035*t*t,rootZ+(z-rootZ)*l],i*3);
+      this.tailFlex[i]=t;
+    }
+    arr.set(this.tailRest);pos.needsUpdate=true;this.tailMesh.geometry.computeVertexNormals();
+    this.tailMesh.material.color.set(state.hair);
+  }
+  animateFelineTail(dt,pose='idle'){
+    if(!this.tailRest||!this.felineTail?.visible)return;
+    this.tailPhase=(this.tailPhase||0)+dt*(pose==='run'?5.2:pose==='walk'?3.2:1.75);
+    const p=this.tailMesh.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const t=this.tailFlex[i],f=t*t,k=pose==='run'?.095:.052;
+      p.setXYZ(i,this.tailRest[i*3]+Math.sin(this.tailPhase-3.4*t)*k*f,
+        this.tailRest[i*3+1]+(pose==='kneel'?.29:pose==='jump'?.12:.025)*f,
+        this.tailRest[i*3+2]+Math.cos(this.tailPhase-2.1*t)*.024*f);
+    }
+    p.needsUpdate=true;this.tailMesh.geometry.computeVertexNormals();
   }
 
   makeRobot() {
@@ -391,7 +447,7 @@ export class CharacterScene {
     let top = -Infinity;
     for (const id of this.data.refs) {
       this.floor = Math.min(this.floor, this.source[id * 3 + 1]);
-      top = Math.max(top, this.source[id * 3 + 1]);
+      if(state.head!=='felinid'||Math.abs(this.data.vertices[id][0])<.66) top = Math.max(top, this.source[id * 3 + 1]);
     }
     this.scale = state.height / 100 / (top - this.floor);
     const worn = new Set(selectedGarments(state));
@@ -450,24 +506,28 @@ export class CharacterScene {
     }
     this.tattooUniforms.tattooInk.value.set(state.tattooColor);
     this.tattooUniforms.tattooStrength.value = state.tattoo === 'none' ? 0 : state.tattooOpacity / 100;
-    this.skinMaterial.color.set(state.skin);
+    this.skinMaterial.color.set(state.skin);this.earFurUniforms.felineActive.value=state.head==='felinid'?1:0;this.earFurUniforms.furTint.value.set(state.hair);
     this.suitTints.top.value.set(state.kit==='guard'?'#48544c':state.topColor);
     this.suitTints.bottom.value.set(state.kit==='guard'?'#48544c':state.bottomColor);
     for (const [name, item] of Object.entries(this.garments)) {
       if (item.object.visible) this.updateMesh(item.object, this.garmentData[name], item.positions);
     }
-    this.eyeTint.value.set(state.eyes);
+    this.eyeTint.value.set(state.eyes);this.eyeMaterial.map=this.textures[state.head==='felinid'?'eyes-felinid':'eyes'];
     this.eyes.visible = !robot;
     fitAttachment(this.data.eyes.fit, this.source, this.eyePositions);
     this.updateMesh(this.eyes, this.data.eyes, this.eyePositions);
+    // Hair uses the same scalp/body morphs but not the elongated ear pinnae.
+    // Otherwise ear targets pull sideburns into long ribbons across the ears.
+    const hairSource=state.head==='felinid'?deformSource(this.data,{...state,head:'human'}):this.source;
     for (const [name, {object, positions}] of Object.entries(this.hairs)) {
-      object.visible = !robot && state.kit!=='enginseer' && name === state.hairstyle;
+      object.visible = !robot && (state.kit!=='enginseer'||state.head==='felinid') && name === state.hairstyle;
       object.material.color.set(state.hair);
       if (object.visible) {
-        fitAttachment(this.hairData[name].fit, this.source, positions);
+        fitAttachment(this.hairData[name].fit, hairSource, positions);
         this.updateMesh(object, this.hairData[name], positions);
       }
     }
+    this.updateFelineTail(state);
     this.robot.visible = robot;
     if (robot) {
       // The collar follows the authored neck cut and the current stature.

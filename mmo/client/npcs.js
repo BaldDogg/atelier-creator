@@ -64,7 +64,7 @@ export function createNPCs(scene,send,{renderer,CharacterScene,rigAvatar,gameApp
      if(disposed||model.disposed)return;
      // This is the exact animation and mesh pipeline used by player avatars.
      rig=rigAvatar(model);
-     costume=await Promise.resolve(equipNPCCostume(model,n.style,rig));
+     costume=await Promise.resolve(equipNPCCostume(model,model.currentState.kit,rig));
      if(disposed||model.disposed){costume?.dispose?.();return}
      n.model=model;n.rig=rig;n.costumeEquipped=!!costume;
      n.chest=model.character.getObjectByName('chest');

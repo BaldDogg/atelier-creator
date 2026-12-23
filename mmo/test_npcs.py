@@ -13,8 +13,8 @@ def player(name):
 class NPCChecks(unittest.TestCase):
     def test_roster_and_reachable_positions(self):
         roster = npc_roster()
-        self.assertEqual(len(roster['npcs']), 5)
-        self.assertEqual(len({n['style'] for n in roster['npcs']}), 5)
+        self.assertEqual(len(roster['npcs']), 6)
+        self.assertEqual(len({n['style'] for n in roster['npcs']}), 6)
         start = tuple(WORLD['spawn'])
         reached = {start}
         todo = deque([start])

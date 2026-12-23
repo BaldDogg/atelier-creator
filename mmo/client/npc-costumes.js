@@ -408,7 +408,7 @@ export function equipNPCCostume(model,style,_rig){
  if(style==='prefect'){
    // Authored double-breasted uniform is the whole costume. The only modeled
    // accessories are a cap, small brass chest insignia and service ribbons.
-   K.cap(0x152536,0x3c1e22,0xc0a067);
+   if(model.currentState?.head!=='felinid') K.cap(0x152536,0x3c1e22,0xc0a067);
    for(const side of [-1,1]){const xx=side*.094; K.sheet('chest','cloth',0x691e25,[[.799,xx-.012,xx+.012,.004],[.779,xx-.017,xx+.017,.004]],1,{trim:0x9c7846,trimWidth:.0013,fold:0,cols:8});}
    const x=-.067,y=.748,z=f.surface(x,y)+.006;
    K.badge('chest',x,y,z,.014,0xcab17a);
@@ -417,7 +417,7 @@ export function equipNPCCostume(model,style,_rig){
      K.profile('chest','cloth',[0x6d2428,0x3a5872,0xd8c6a1][i],[[xx-.005,yy+.005],[xx+.005,yy+.005],[xx+.005,yy-.005],[xx-.005,yy-.005]],zz,.003,.001);
    }
  }else if(style==='guard'){
-   K.helmet(0x323d38,0x667065);
+   if(model.currentState?.head!=='felinid') K.helmet(0x323d38,0x667065);
    K.badge('chest',0,.721,f.surface(0,.721)+.006,.018,0xa69867);
  }else if(style==='enginseer'){
    // The full robe is a real fitted mesh; let fabric and silhouette speak.
@@ -425,7 +425,7 @@ export function equipNPCCostume(model,style,_rig){
    K.disc('chest','metal',0x979385,0,.754,z,.020,.008);
    K.torus('chest','metal',0x4c4942,0,.754,z+.007,.018);
  }else if(style==='worker'){
-   K.goggles(0x594a32,0x657668,.038);
+   if(model.currentState?.head!=='felinid') K.goggles(0x594a32,0x657668,.038);
  }else if(style==='merchant'){
    // A narrow belt pouch against the real tunic, not another fake coat.
    const x=f.hi.w*.86,y=.52;

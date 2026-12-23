@@ -1,5 +1,5 @@
 import {CharacterScene} from './scene.mjs';
-import {gameAppearance, BODY_FIELDS, FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, ALL_FIELDS, DEFORMATION_FIELD, TATTOO_FIELDS, TATTOOS, TATTOO_PLACES, HAIRSTYLES, ROBOT_OPTIONS, COLORS, DEFAULTS, WARDROBE, OUTFITS, BODY_TYPES, KITS, initialState, setParameter, resetSection, applyPreset, applyFacePreset, applyOutfit, randomize} from './state.mjs';
+import {gameAppearance, BODY_FIELDS, FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, ALL_FIELDS, DEFORMATION_FIELD, TATTOO_FIELDS, TATTOOS, TATTOO_PLACES, HAIRSTYLES, ROBOT_OPTIONS, COLORS, DEFAULTS, WARDROBE, OUTFITS, BODY_TYPES, KITS, FELINID_FIELDS,FELINE_EARS, initialState, setParameter, resetSection, applyPreset, applyFacePreset, applyOutfit, randomize} from './state.mjs';
 import {assetUrl} from './assets.mjs';
 import {AppearanceHistory} from './history.mjs';
 
@@ -62,13 +62,13 @@ function renderPanels() {
   $('deformation-controls').innerHTML = choices('deformationMode', 'Диапазон пластики', [['natural', 'Естественный'], ['extreme', 'Гротеск']])
     + (state.deformationMode === 'extreme' ? range(DEFORMATION_FIELD) + '<p class="atelier__deformation-note">Свободная пластика лица и тела. В крайних значениях формы могут пересекаться.</p>' : '');
   $('panel-body').innerHTML = title('СИЛУЭТ') + choices('bodyType','Тип тела',BODY_TYPES) + BODY_FIELDS.slice(0, 3).map(range).join('')
-    + title('ПРОПОРЦИИ') + BODY_FIELDS.slice(3).map(range).join('');
+    + title('ПРОПОРЦИИ') + BODY_FIELDS.slice(3).map(range).join('') + (state.head==='felinid'?title('ХВОСТ')+range(FELINID_FIELDS[2]):'');
   $('panel-face').innerHTML = state.head === 'robot' ? robotControls()
-    : (state.deformationMode === 'extreme' ? title('ГРОТЕСКНЫЕ ОБРАЗЫ')
+    : (state.head==='felinid'?title('ФЕЛИНИД')+choices('felineEarType','Форма ушей',FELINE_EARS)+FELINID_FIELDS.slice(0,2).map(range).join(''):'') + (state.deformationMode === 'extreme' ? title('ГРОТЕСКНЫЕ ОБРАЗЫ')
       + '<div class="atelier__choice-grid" role="group" aria-label="Гротескные образы">'
       + Object.entries(FACE_PRESETS).map(([key, preset]) => `<button type="button" class="atelier__choice" data-face-preset="${key}">${preset.label}</button>`).join('') + '</div>' : '')
       + FACE_GROUPS.map(group => title(group.label) + group.keys.map(key => range(FACE_FIELDS.find(f => f.key === key))).join('')).join('');
-  $('panel-style').innerHTML = state.head === 'human' ? title('ПРИЧЁСКИ') + hairChoices() + palette('hair', 'Цвет волос')
+  $('panel-style').innerHTML = state.head !== 'robot' ? title('ПРИЧЁСКИ') + hairChoices() + palette('hair', 'Цвет волос')
     + title('КОЖА И ГЛАЗА') + palette('skin', 'Оттенок кожи') + palette('eyes', 'Цвет глаз')
     : title('КОЖА') + palette('skin', 'Оттенок кожи') + '<p class="atelier__panel-note">Форма, глаза и модули головы настраиваются в разделе «Лицо». Причёски доступны для человеческого образа.</p>';
   renderTattoo();
@@ -109,8 +109,8 @@ function clearPreset() {
 function syncHead() {
   const robot = state.head === 'robot';
   for (const button of document.querySelectorAll('[data-head]')) button.setAttribute('aria-pressed', String(button.dataset.head === state.head));
-  $('character-kind').textContent = robot ? 'SYNTHETIC · 02' : 'HUMAN · 01';
-  $('lineage-description').textContent = robot ? 'Живая форма. Синтетическое сознание.' : 'Живая пластика. Неповторимые черты.';
+  $('character-kind').textContent = robot ? 'SYNTHETIC · 02' : state.head==='felinid'?'FELINID · 03':'HUMAN · 01';
+  $('lineage-description').textContent = robot ? 'Живая форма. Синтетическое сознание.' : state.head==='felinid'?'Адаптированный абхуман. Кошачьи уши, глаза и хвост.':'Живая пластика. Неповторимые черты.';
 }
 function selectTab(name, focus = false) {
   section = name;
@@ -157,7 +157,7 @@ async function start() {
   }
   const loadingScene = scene;
   try {
-    if(gameMode) {const {equipNPCCostume}=await import('/assets/v09/npc-costumes.js'); loadingScene.costumeFactory=(model,kit)=>equipNPCCostume(model,kit);}
+    if(gameMode) {const {equipNPCCostume}=await import('/assets/v10/npc-costumes.js'); loadingScene.costumeFactory=(model,kit)=>equipNPCCostume(model,kit);}
     await loadingScene.load(state);
     if (loadingScene.disposed || scene !== loadingScene) return;
     ready = true;
@@ -245,7 +245,7 @@ for (const button of document.querySelectorAll('[data-head]')) {
     syncHead();
     renderPanels();
     changed();
-    status(state.head === 'robot' ? 'Синтетическая голова · человеческие черты сохранены' : 'Человеческий образ восстановлен');
+    status(state.head === 'robot' ? 'Синтетическая голова · человеческие черты сохранены' : state.head==='felinid'?'Фелинид · параметры в разделе «Лицо» и «Тело»':'Человеческий образ восстановлен');
   });
 }
 for (const button of document.querySelectorAll('[data-preset]')) {

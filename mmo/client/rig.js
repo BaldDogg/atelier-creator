@@ -42,6 +42,7 @@ export function rigAvatar(model){
   // are not rendered. Rigid robot head is attached to the chest bone.
   for(const old of [...group.children]){
     if(old===model.robot){chest.attach(old);continue;}
+    if(old===model.felineTail){pelvis.attach(old);continue;}
     if(!old.isMesh||!old.visible)continue;
     const g=old.geometry,pos=g.getAttribute('position');
     const ids=new Uint16Array(pos.count*4),weights=new Float32Array(pos.count*4);
@@ -58,6 +59,7 @@ export function rigAvatar(model){
   let phase=0,blend=0, kneel=0,air=0;
   return {
     update(dt,pose,travel){
+      model.animateFelineTail?.(dt,pose);
       const f=1-Math.exp(-dt*11), targetK=pose==='kneel'?1:0,targetA=pose==='jump'?1:0;
       kneel+=(targetK-kneel)*f;air+=(targetA-air)*f;
       const run=pose==='run',moving=pose==='run'||pose==='walk';

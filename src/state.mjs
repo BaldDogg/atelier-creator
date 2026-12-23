@@ -57,7 +57,13 @@ export const FACE_GROUPS = [
   {label: 'УШИ', keys: ['earSize', 'earAngle', 'earPoint']},
 ];
 export const DEFORMATION_FIELD = {key: 'deformationStrength', label: 'Сила деформаций', min: 1, max: 6, initial: 4, unit: '×', ends: ['Мягче', 'Сильнее']};
-export const ALL_FIELDS = [...BODY_FIELDS, ...FACE_FIELDS, DEFORMATION_FIELD];
+export const FELINID_FIELDS = [
+  {key:'felineEars',label:'Размер кошачьих ушей',min:55,max:115,initial:82,unit:'%'},
+  {key:'felineMuzzle',label:'Звериные черты мордочки',min:0,max:80,initial:15,unit:'%'},
+  {key:'tailLength',label:'Длина хвоста',min:65,max:130,initial:100,unit:'%'}
+];
+export const FELINE_EARS = [['pointed','Острые'],['rounded','Округлые']];
+export const ALL_FIELDS = [...BODY_FIELDS, ...FACE_FIELDS, DEFORMATION_FIELD,...FELINID_FIELDS];
 export const FACE_PRESETS = {
   longnose: {label: 'Длинноносый', values: {noseDepth: 100, noseLength: 70, noseWidth: -60, headWidth: -60, cheeks: 65, chinProjection: 65}},
   grin: {label: 'Широкая улыбка', values: {mouthWidth: 100, lips: 85, smile: 70, jaw: 80, cheeks: -50, eyeSize: 70, eyeDistance: 50}},
@@ -92,7 +98,7 @@ export const DEFAULTS = Object.freeze({
   bodyType: 'female', kit: 'none', deformationMode: 'natural',
   robotShape: 'oval', robotEyes: 'slits', robotEars: 'rings', robotMouth: 'vents',
   tattoo: 'none', tattooPlace: 'face', tattooColor: '#17201e',
-  head: 'human', skin: '#fff5eb', eyes: '#88ad7d', hair: '#96724e', hairstyle: 'ponytail01',
+  felineEarType:'pointed', head: 'human', skin: '#fff5eb', eyes: '#88ad7d', hair: '#96724e', hairstyle: 'ponytail01',
   metal: '#a4b1b3', glow: '#a4e8df', metalType: 'titanium', light: 'studio',
   top: 'suit', bottom: 'suit', footwear: 'none', topColor: '#ffffff', bottomColor: '#ffffff', footwearColor: '#ffffff',
 });
@@ -153,7 +159,7 @@ export function selectedGarments(state) {
   switch(state.kit){
     case 'prefect': names=[state.bodyType==='male'?'hiveOfficerMale':'hiveOfficerFemale','leatherShoes'];break;
     case 'guard': names=['hiveGuardBase','hiveGuard'];break;
-    case 'enginseer': names=['hiveRobe',state.head==='robot'?'hiveHoodDown':'hiveHood',shoes];break;
+    case 'enginseer': names=['hiveRobe',state.head!=='human'?'hiveHoodDown':'hiveHood',shoes];break;
     case 'worker': names=['hiveWorker',shoes];break;
     case 'merchant': names=['hiveTrader',state.bodyType==='male'?'maleCoatBottom':'casualBottom',shoes];break;
     default: names=Object.keys(WARDROBE).map(slot=>state[slot]);
@@ -188,7 +194,7 @@ export function initialState() { return {...DEFAULTS}; }
 export function applyFacePreset(state, name) {
   if (!Object.hasOwn(FACE_PRESETS, name)) return false;
   for (const field of FACE_FIELDS) state[field.key] = DEFAULTS[field.key];
-  Object.assign(state, FACE_PRESETS[name].values, {head: 'human', deformationMode: 'extreme', deformationStrength: 6});
+  Object.assign(state, FACE_PRESETS[name].values, {head: state.head==='felinid'?'felinid':'human', deformationMode: 'extreme', deformationStrength: 6});
   return true;
 }
 export function setParameter(state, key, value) {
@@ -204,7 +210,7 @@ export function setParameter(state, key, value) {
     ...Object.fromEntries(Object.entries(WARDROBE).map(([key, slot]) => [key, slot.items.map(([value]) => value)])),
     ...Object.fromEntries(Object.entries(ROBOT_OPTIONS).map(([key, option]) => [key, option.items.map(([value]) => value)])),
     tattoo: TATTOOS.map(([key]) => key), tattooPlace: TATTOO_PLACES.map(([key]) => key),
-    head: ['human', 'robot'], hairstyle: HAIRSTYLES.map(([key]) => key),
+    head: ['human', 'robot','felinid'], felineEarType:FELINE_EARS.map(([k])=>k), hairstyle: HAIRSTYLES.map(([key]) => key),
     metalType: ['titanium', 'ceramic', 'brushed'], light: ['studio', 'warm', 'cool'],
   };
   if (Object.hasOwn(options, key) && options[key].includes(value)
@@ -215,8 +221,8 @@ export function setParameter(state, key, value) {
   return false;
 }
 export function resetSection(state, section) {
-  const keys = section === 'body' ? BODY_FIELDS.map(f => f.key)
-    : section === 'face' ? (state.head === 'robot' ? ['metal', 'glow', 'metalType', ...Object.keys(ROBOT_OPTIONS)] : FACE_FIELDS.map(f => f.key))
+  const keys = section === 'body' ? [...BODY_FIELDS.map(f => f.key),'tailLength']
+    : section === 'face' ? (state.head === 'robot' ? ['metal', 'glow', 'metalType', ...Object.keys(ROBOT_OPTIONS)] : [...FACE_FIELDS.map(f => f.key),'felineEars','felineMuzzle','felineEarType'])
     : section === 'tattoo' ? ['tattoo', 'tattooPlace', 'tattooColor', ...TATTOO_FIELDS.map(f => f.key)]
     : section === 'wardrobe' ? ['kit','top', 'bottom', 'footwear', 'topColor', 'bottomColor', 'footwearColor']
     : ['skin', 'eyes', 'hair', 'hairstyle', 'metal', 'glow', 'metalType'];
@@ -272,11 +278,16 @@ export function deformSource(data, state, destination = new Float32Array(data.ve
   // multiplying negative interpolation weights into explosive cross terms.
   if (Math.abs(muscle) > 1) addSparse(destination, macroTargets[`${muscle < 0 ? 'min' : 'max'}muscle-averageweight`], Math.abs(muscle) - 1);
   if (Math.abs(weight) > 1) addSparse(destination, macroTargets[`averagemuscle-${weight < 0 ? 'min' : 'max'}weight`], Math.abs(weight) - 1);
-  for (const f of [...BODY_FIELDS, ...(state.head === 'human' ? FACE_FIELDS : [])]) {
+  for (const f of [...BODY_FIELDS, ...(state.head !== 'robot' ? FACE_FIELDS : [])]) {
     const targets = male && f.key === 'chest' ? data.male.chestTargets : data.targets[f.key];
     if (!targets) continue;
     const weight = sliderWeight(f, state);
     addSparse(destination, targets[weight < 0 ? 0 : 1], Math.abs(weight));
+  }
+  if(state.head==='felinid'){
+    if(!data.felinid)throw new Error('Missing felinid morphology');
+    addSparse(destination,data.felinid[state.felineEarType]||data.felinid.pointed,state.felineEars/100);
+    addSparse(destination,data.felinid.muzzle,state.felineMuzzle/100);
   }
   return destination;
 }
